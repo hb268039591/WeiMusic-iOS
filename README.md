@@ -1,12 +1,13 @@
 <h1 align="center">薇Music 移动版</h1>
 
 薇Music 修改版说明、验证结果和构建方式见 [WEIMUSIC-CHANGES.md](WEIMUSIC-CHANGES.md)。
+项目为基于各位大佬的项目修改，方便自己使用学习，如果其他问题可以提出会尝试修改。
 
 <p align="center">
   <img src="doc/images/app-icon.png" width="160" alt="LX-Y Music 图标">
 </p>
 
-<p align="center">一个基于 React Native 开发的音乐软件（LX-Y Music）</p>
+<p align="center">一个基于 React Native 开发的音乐软件（WEi Music）</p>
 
 <p align="center">
   <img src="doc/images/screenshot-home.jpg" width="300" alt="薇Music 首页（推荐）界面预览">
@@ -53,7 +54,7 @@
 
 > 注意：本分支**已移除软件内的「检查更新」功能**，不会在应用内提示版本更新。
 
-目前本项目的原始发布地址只有 **GitHub和QQ群1013518794**，其他渠道均为第三方转载发布，与本项目无关！
+目前本项目的原始发布地址只有 **GitHub**，其他渠道均为第三方转载发布，与本项目无关！
 
 ## 目录结构
 
