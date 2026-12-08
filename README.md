@@ -27,7 +27,7 @@
 软件基础信息：
 
 - **软件名称**：薇Music
-- **软件 ID（包名 / Bundle ID）**：`com.LX-YMusic.shuhao`
+- **软件 ID（包名 / Bundle ID）**：`com.WeiMusic.hbo`
 - **版本号**：随构建日期变化，格式为 `Y.Y.Y`（例如 `1.0.1`）
 
 已支持的平台：
