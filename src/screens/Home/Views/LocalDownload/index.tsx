@@ -1,0 +1,486 @@
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { Icon } from '@/components/common/Icon'
+import Text from '@/components/common/Text'
+import { useTheme } from '@/store/theme/hook'
+import { useI18n } from '@/lang'
+import { createStyle, toast } from '@/utils/tools'
+import { useDownloadTasks } from '@/store/download/hook'
+import { useSettingValue } from '@/store/setting/hook'
+import { usePlayMusicInfo } from '@/store/player/hook'
+import { overwriteListMusics } from '@/core/list'
+import { playList } from '@/core/player/player'
+import { LIST_IDS } from '@/config/constant'
+import { getDefaultDownloadPath } from '@/utils/downloadPath'
+import downloadActions from '@/store/download/action'
+import { mkdir, readDir, unlink } from '@/utils/fs'
+import { sizeFormate } from '@/utils'
+
+type TabId = 'local' | 'download'
+
+const AUDIO_EXTS = new Set(['mp3', 'flac', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wma', 'ape'])
+
+// 下载路径下的「本地」音乐文件夹
+const getLocalDirName = () => '本地'
+
+const getDownloadDir = (settingPath: string) => {
+  const path = (settingPath ?? '').trim() || getDefaultDownloadPath()
+  return path.endsWith('/') ? path.slice(0, -1) : path
+}
+
+const getExt = (name: string) => {
+  const ext = name.split('.').pop()
+  return ext && ext != name ? ext.toLowerCase() : ''
+}
+
+const parseFileName = (fileName: string) => {
+  const dotIndex = fileName.lastIndexOf('.')
+  const rawName = dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName
+  if (!rawName.includes('-')) return { name: rawName.trim(), singer: '' }
+  const [left, ...rest] = rawName.split('-')
+  return { name: left.trim(), singer: rest.join('-').trim() }
+}
+
+interface LocalFileItem {
+  id: string
+  path: string
+  fileName: string
+  name: string
+  singer: string
+  size: number
+}
+
+// 本地文件转播放器可识别结构（走 localPlay 本地播放接口）
+const localFileToPlayItem = (item: LocalFileItem): any => ({
+  id: item.id,
+  name: item.name,
+  singer: item.singer,
+  source: 'local',
+  interval: null,
+  meta: {
+    songId: item.path,
+    albumName: '',
+    filePath: item.path,
+    ext: getExt(item.fileName),
+  },
+})
+
+// 下载任务转播放器可识别结构（metadata.musicInfo 供歌词/封面/回退使用）
+const taskToPlayItem = (task: LX.Download.DownloadTask): any => ({
+  id: task.id,
+  isComplate: true,
+  status: task.status,
+  statusText: '',
+  downloaded: task.progress?.downloaded ?? 0,
+  total: task.progress?.total ?? 0,
+  progress: task.progress?.percent ?? 1,
+  speed: '',
+  metadata: {
+    musicInfo: task.musicInfo as LX.Music.MusicInfoOnline,
+    url: null,
+    quality: task.quality,
+    ext: (task.fileName.split('.').pop() as any) ?? 'mp3',
+    fileName: task.fileName,
+    filePath: task.filePath,
+  },
+})
+
+const SongRow = memo(
+  ({
+    title,
+    subText,
+    isPlaying,
+    selected,
+    onPress,
+  }: {
+    title: string
+    subText: string
+    isPlaying: boolean
+    selected: boolean
+    onPress: () => void
+  }) => {
+    const theme = useTheme()
+    return (
+      <TouchableOpacity
+        style={{
+          ...styles.songItem,
+          backgroundColor: isPlaying || selected ? theme['c-primary-background-hover'] : 'transparent',
+        }}
+        onPress={onPress}
+      >
+        <View style={styles.itemInfo}>
+          <Text color={isPlaying ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text size={11} color={isPlaying ? theme['c-primary-alpha-200'] : theme['c-500']} numberOfLines={1}>
+            {subText}
+          </Text>
+        </View>
+        {selected && (
+          <View style={styles.selectedMark}>
+            <Text size={12} color={theme['c-primary-font-active']}>
+              ✓
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    )
+  }
+)
+
+export default memo(() => {
+  const t = useI18n()
+  const theme = useTheme()
+  const downloadPathSetting = useSettingValue('download.path')
+  const tasks = useDownloadTasks()
+  const playMusicInfo = usePlayMusicInfo()
+
+  const [tab, setTab] = useState<TabId>('download')
+  const [localFiles, setLocalFiles] = useState<LocalFileItem[]>([])
+  const [loading, setLoading] = useState(false)
+
+  const downloadDir = useMemo(() => getDownloadDir(downloadPathSetting), [downloadPathSetting])
+  const localDir = useMemo(() => `${downloadDir}/${getLocalDirName()}`, [downloadDir])
+
+  const completedTasks = useMemo(
+    () => tasks.filter(task => task.status === 'completed' && task.filePath),
+    [tasks]
+  )
+
+  // 扫描下载路径下的「本地」文件夹
+  const scanLocalDir = useCallback(async () => {
+    setLoading(true)
+    try {
+      await mkdir(localDir).catch(() => {})
+      const files = await readDir(localDir).catch(() => [])
+      const items: LocalFileItem[] = []
+      for (const file of files) {
+        if (!file.isFile) continue
+        if (!AUDIO_EXTS.has(getExt(file.name))) continue
+        const parsed = parseFileName(file.name)
+        items.push({
+          id: `localdl_${file.path}`,
+          path: file.path,
+          fileName: file.name,
+          name: parsed.name,
+          singer: parsed.singer,
+          size: file.size,
+        })
+      }
+      items.sort((a, b) => a.name.localeCompare(b.name))
+      setLocalFiles(items)
+    } finally {
+      setLoading(false)
+    }
+  }, [localDir])
+
+  useEffect(() => {
+    void scanLocalDir()
+  }, [scanLocalDir])
+
+  const handleRefresh = useCallback(() => {
+    if (loading) return
+    void scanLocalDir().then(() => {
+      toast('已刷新', 'short')
+    })
+  }, [loading, scanLocalDir])
+
+  const handlePlayLocal = useCallback(
+    (item: LocalFileItem, index: number) => {
+      const playListData = localFiles.map(localFileToPlayItem)
+      void overwriteListMusics(LIST_IDS.TEMP, playListData).then(() => {
+        void playList(LIST_IDS.TEMP, index)
+      })
+    },
+    [localFiles]
+  )
+
+  const handlePlayTask = useCallback(
+    (task: LX.Download.DownloadTask, index: number) => {
+      const playListData = completedTasks.map(taskToPlayItem)
+      void overwriteListMusics(LIST_IDS.TEMP, playListData).then(() => {
+        void playList(LIST_IDS.TEMP, index)
+      })
+    },
+    [completedTasks]
+  )
+
+  // 批量管理模式：点击行改为切换选中，底部出现 全选 / 已选 / 删除 操作栏
+  const [selecting, setSelecting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  const enterSelecting = useCallback(() => {
+    setSelecting(true)
+    setSelectedIds(new Set())
+  }, [])
+
+  const exitSelecting = useCallback(() => {
+    setSelecting(false)
+    setSelectedIds(new Set())
+  }, [])
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const toggleSelectAll = useCallback(() => {
+    const current = tab === 'download' ? completedTasks : localFiles
+    const allIds = current.map(i => i.id)
+    const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.has(id))
+    setSelectedIds(allSelected ? new Set() : new Set(allIds))
+  }, [tab, completedTasks, localFiles, selectedIds])
+
+  const handleDeleteSelected = useCallback(() => {
+    if (selectedIds.size === 0) return
+    if (tab === 'download') {
+      for (const id of selectedIds) {
+        const task = completedTasks.find(t => t.id === id)
+        if (!task) continue
+        const removeFile = task.filePath ? unlink(task.filePath).catch(() => {}) : Promise.resolve()
+        void removeFile.then(() => downloadActions.removeTask(id))
+      }
+    } else {
+      for (const id of selectedIds) {
+        const item = localFiles.find(f => f.id === id)
+        if (!item) continue
+        void unlink(item.path).catch(() => {})
+      }
+    }
+    toast('已删除', 'short')
+    exitSelecting()
+    void scanLocalDir()
+  }, [selectedIds, tab, completedTasks, localFiles, exitSelecting, scanLocalDir])
+
+  const isPlayingId = playMusicInfo.musicInfo?.id
+
+  return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text size={17} style={styles.heading} color={theme['c-font']}>
+            {t('nav_local_download')}
+          </Text>
+          <View style={styles.headerActions}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={selecting ? '取消批量管理' : '批量管理'} accessibilityState={{ selected: selecting }} style={styles.headerBtn} onPress={selecting ? exitSelecting : enterSelecting}>
+              <Icon name={selecting ? 'close' : 'checkbox-marked'} size={21} color={theme['c-primary-font']} />
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="刷新" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} style={[styles.refreshBtn, loading && styles.selectBarBtnDisabled]} onPress={handleRefresh}>
+              <Icon name="available_updates" size={21} color={theme['c-primary-font']} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View accessibilityRole="tablist" style={{ ...styles.tabs, backgroundColor: theme['c-primary-background'] }}>
+          {(['download', 'local'] as TabId[]).map(id => (
+            <TouchableOpacity
+              key={id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === id }}
+              style={[
+                styles.tabItem,
+                tab === id && { ...styles.tabItemActive, backgroundColor: theme['c-button-background-selected'] },
+              ]}
+              onPress={() => { setTab(id); exitSelecting() }}
+            >
+              <Text
+                size={14}
+                color={tab === id ? theme['c-primary-font'] : theme['c-font-label']}
+              >
+                <Icon name={id === 'local' ? 'sd-card' : 'download-2'} size={15} color={tab === id ? theme['c-primary-font'] : theme['c-font-label']} />{' '}
+                {id === 'local' ? '本地' : '下载'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text size={12} color={theme['c-font-label']} style={styles.tip}>
+          {tab === 'download'
+            ? `${completedTasks.length} 首已下载`
+            : `${localFiles.length} 首本地音乐`}
+        </Text>
+
+        <View style={styles.listArea}>
+          {tab === 'download' ? (
+            <FlatList
+              style={styles.list}
+              data={completedTasks}
+              keyExtractor={item => item.id}
+              renderItem={({ item, index }) => (
+                <SongRow
+                  title={item.musicInfo.name}
+                  subText={[
+                    item.musicInfo.singer,
+                    item.quality ? item.quality.toUpperCase() : '',
+                    item.progress?.total ? sizeFormate(item.progress.total) : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  isPlaying={isPlayingId == item.id}
+                  selected={selectedIds.has(item.id)}
+                  onPress={() => (selecting ? toggleSelect(item.id) : handlePlayTask(item, index))}
+                />
+              )}
+              ListEmptyComponent={
+                <View style={styles.empty}>
+                  <Icon name="download-2" size={32} color={theme['c-font-label']} />
+                  <Text size={15} color={theme['c-font-label']}>{loading ? '加载中...' : '暂无已下载音乐'}</Text>
+                </View>
+              }
+            />
+          ) : (
+            <FlatList
+              style={styles.list}
+              data={localFiles}
+              keyExtractor={item => item.id}
+              renderItem={({ item, index }) => (
+                <SongRow
+                  title={item.name}
+                  subText={[item.singer, item.size ? sizeFormate(item.size) : ''].filter(Boolean).join(' · ')}
+                  isPlaying={isPlayingId == item.id}
+                  selected={selectedIds.has(item.id)}
+                  onPress={() => (selecting ? toggleSelect(item.id) : handlePlayLocal(item, index))}
+                />
+              )}
+              ListEmptyComponent={
+                <View style={styles.empty}>
+                  <Icon name="sd-card" size={32} color={theme['c-font-label']} />
+                  <Text size={15} color={theme['c-font-label']}>{loading ? '正在扫描...' : '暂无本地音乐'}</Text>
+                  {!loading && <Text size={12} color={theme['c-font-label']}>本地文件夹：{localDir}</Text>}
+                </View>
+              }
+            />
+          )}
+
+          {selecting && (
+            <View
+              style={[
+                styles.selectBar,
+                { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme['c-border-background'] },
+              ]}
+            >
+              <TouchableOpacity style={styles.selectBarBtn} onPress={toggleSelectAll}>
+                <Text size={13} color={theme['c-primary-font-active']}>
+                  {tab === 'download'
+                    ? completedTasks.length > 0 && completedTasks.every(t => selectedIds.has(t.id))
+                      ? '取消全选'
+                      : '全选'
+                    : localFiles.length > 0 && localFiles.every(f => selectedIds.has(f.id))
+                      ? '取消全选'
+                      : '全选'}
+                </Text>
+              </TouchableOpacity>
+              <Text size={13} color={theme['c-500']} style={{ marginLeft: 'auto' }}>
+                已选 {selectedIds.size} 项
+              </Text>
+              <TouchableOpacity
+                style={[styles.selectBarBtn, selectedIds.size === 0 && styles.selectBarBtnDisabled]}
+                onPress={handleDeleteSelected}
+              >
+                <Text
+                  size={13}
+                  color={selectedIds.size === 0 ? theme['c-500'] : theme['c-primary-font-active']}
+                >
+                  删除
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      </View>
+  )
+})
+
+const styles = createStyle({
+  container: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 60,
+    paddingHorizontal: 20,
+  },
+  heading: { fontWeight: '600', flex: 1, flexShrink: 1 },
+  headerActions: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  refreshBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabs: {
+    flexDirection: 'row',
+    marginHorizontal: 20,
+    marginBottom: 10,
+    padding: 4,
+    borderRadius: 8,
+    minHeight: 48,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 40,
+    borderRadius: 6,
+  },
+  tabItemActive: {},
+  tip: {
+    paddingHorizontal: 22,
+    paddingBottom: 12,
+  },
+  songItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  itemInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  empty: {
+    paddingTop: 56,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    gap: 12,
+  },
+  listArea: {
+    flex: 1,
+  },
+  list: {
+    flex: 1,
+  },
+  selectBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  selectBarBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  selectBarBtnDisabled: {
+    opacity: 0.5,
+  },
+  selectedMark: {
+    paddingLeft: 12,
+    paddingRight: 8,
+  },
+})

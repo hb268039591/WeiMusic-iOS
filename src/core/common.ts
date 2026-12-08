@@ -1,0 +1,98 @@
+import { exitApp as utilExitApp } from '@/utils/nativeModules/utils'
+import { destroy as destroyPlayer } from '@/plugins/player/utils'
+import { initSetting as initAppSetting } from '@/config/setting'
+import { setLanguage as applyLanguage } from '@/lang/i18n'
+
+import settingActions from '@/store/setting/action'
+import commonActions from '@/store/common/action'
+import commonState, { type InitState as CommonStateType } from '@/store/common/state'
+import { type COMPONENT_IDS } from '@/config/constant'
+
+import {
+  saveFontSize,
+  saveViewPrevState,
+} from '@/utils/data'
+import { showPactModal as handleShowPactModal } from '@/navigation'
+import { LIBRARY_NAV_TABS, selectLibraryTab } from './libraryNavigation'
+import { resetRecommendation } from './homeNavigation'
+
+/**
+ * 初始化设置
+ */
+export const initSetting = async () => {
+  const setting = (await initAppSetting()).setting
+  settingActions.updateSetting(setting)
+  return setting
+}
+
+/**
+ * 更新设置
+ * @param setting 新设置
+ */
+export const updateSetting = (setting: Partial<LX.AppSetting>) => {
+  settingActions.updateSetting(setting)
+}
+
+export const setLanguage = (locale: Parameters<typeof applyLanguage>[0]) => {
+  updateSetting({ 'common.langId': locale })
+  global.state_event.languageChanged(locale)
+  requestAnimationFrame(() => {
+    applyLanguage(locale)
+  })
+}
+
+let isDestroying = false
+export const exitApp = (reason: string) => {
+  console.log('Handle Exit App, Reason: ' + reason)
+  if (isDestroying) return
+  isDestroying = true
+  void Promise.all([
+    destroyPlayer(),
+  ]).finally(() => {
+    isDestroying = false
+    utilExitApp()
+  })
+}
+
+export const setFontSize = (size: number) => {
+  commonActions.setFontSize(size)
+  void saveFontSize(size)
+}
+
+export const setStatusbarHeight = (size: number) => {
+  commonActions.setStatusbarHeight(size)
+}
+
+export const setComponentId = (name: COMPONENT_IDS, id: string) => {
+  commonActions.setComponentId(name, id)
+}
+export const removeComponentId = (name: string) => {
+  commonActions.removeComponentId(name)
+}
+
+export const setNavActiveId = (id: Parameters<typeof commonActions.setNavActiveId>['0']) => {
+  if (id === 'nav_love') selectLibraryTab('local')
+  if (id in LIBRARY_NAV_TABS) {
+    selectLibraryTab(LIBRARY_NAV_TABS[id as keyof typeof LIBRARY_NAV_TABS])
+    id = 'nav_love'
+  }
+  if (id == commonState.navActiveId) return
+  commonActions.setNavActiveId(id)
+  if (id != 'nav_setting' && id != 'nav_play_history') {
+    commonActions.setLastNavActiveId(id)
+    saveViewPrevState({ id })
+  }
+}
+
+export const showPactModal = () => {
+  handleShowPactModal()
+}
+
+export const goToRecommendation = () => {
+  resetRecommendation()
+  setNavActiveId('nav_tx_daily_rec')
+}
+
+export const setBgPic = (pic: string | null) => {
+  commonActions.setBgPic(pic)
+}

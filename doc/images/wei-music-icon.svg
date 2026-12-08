@@ -1,0 +1,70 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="92" y1="64" x2="928" y2="960" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5A43FF"/>
+      <stop offset="0.52" stop-color="#A43CF4"/>
+      <stop offset="1" stop-color="#FF6C98"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(294 214) rotate(55) scale(610)">
+      <stop stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disc" x1="312" y1="278" x2="723" y2="727" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="1" stop-color="#F4EFFF" stop-opacity="0.92"/>
+    </linearGradient>
+    <filter id="shadow" x="174" y="171" width="676" height="704" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="26" stdDeviation="30" flood-color="#2D176B" flood-opacity="0.28"/>
+    </filter>
+    <filter id="soft" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <clipPath id="rounded">
+      <rect width="1024" height="1024" rx="226"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#rounded)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <circle cx="286" cy="158" r="340" fill="url(#glow)"/>
+    <circle cx="868" cy="892" r="252" fill="#FFB2C7" fill-opacity="0.18" filter="url(#soft)"/>
+
+    <!-- atmospheric music-wave lines -->
+    <path d="M-40 725C139 638 228 853 395 770C567 684 628 585 823 657C942 701 1017 760 1065 801" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="18" stroke-linecap="round"/>
+    <path d="M-58 795C131 707 238 944 426 832C588 735 664 663 835 739C937 784 1006 829 1060 867" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="10" stroke-linecap="round"/>
+
+    <!-- central disc -->
+    <g filter="url(#shadow)">
+      <circle cx="512" cy="478" r="262" fill="url(#disc)"/>
+      <circle cx="512" cy="478" r="229" stroke="#DCCBFF" stroke-opacity="0.66" stroke-width="3"/>
+      <circle cx="512" cy="478" r="194" stroke="#DCCBFF" stroke-opacity="0.40" stroke-width="3"/>
+      <circle cx="512" cy="478" r="159" stroke="#DCCBFF" stroke-opacity="0.34" stroke-width="3"/>
+    </g>
+
+    <!-- botanical note mark -->
+    <path d="M551 276C617 262 680 285 700 334C656 337 611 328 571 307C553 297 543 287 551 276Z" fill="#9A6DFF" fill-opacity="0.75"/>
+    <path d="M551 277C527 306 505 350 495 404" stroke="#8D63FF" stroke-width="13" stroke-linecap="round"/>
+    <path d="M495 401C455 372 413 366 377 383C391 426 431 448 485 436" fill="#FF78A8"/>
+    <path d="M495 402C456 394 424 405 403 428" stroke="#D85095" stroke-width="7" stroke-linecap="round" stroke-opacity="0.65"/>
+
+    <!-- music note -->
+    <path d="M548 365V576C548 626 511 662 458 662C414 662 380 637 380 596C380 554 414 528 459 528C477 528 495 532 510 539V402L678 362V523C678 572 641 608 589 608C545 608 512 584 512 544C512 503 546 477 591 477C610 477 627 481 641 488V406L548 428V365Z" fill="#4E38D9"/>
+    <circle cx="459" cy="596" r="31" fill="#4E38D9"/>
+    <circle cx="589" cy="544" r="31" fill="#4E38D9"/>
+
+    <!-- small sparkle accents -->
+    <path d="M286 320L293 340L313 347L293 354L286 374L279 354L259 347L279 340L286 320Z" fill="#FFFFFF" fill-opacity="0.9"/>
+    <path d="M748 280L754 296L770 302L754 308L748 324L742 308L726 302L742 296L748 280Z" fill="#FFFFFF" fill-opacity="0.68"/>
+    <circle cx="773" cy="390" r="8" fill="#FFFFFF" fill-opacity="0.72"/>
+    <circle cx="265" cy="456" r="7" fill="#FFFFFF" fill-opacity="0.52"/>
+
+    <!-- app name plate -->
+    <g transform="translate(244 807)">
+      <rect width="536" height="104" rx="52" fill="#2D196F" fill-opacity="0.34" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+      <text x="268" y="69" text-anchor="middle" fill="#FFFFFF" font-size="48" font-weight="700" letter-spacing="2" font-family="Microsoft YaHei, Noto Sans SC, PingFang SC, sans-serif">薇Music</text>
+    </g>
+  </g>
+
+  <rect x="3" y="3" width="1018" height="1018" rx="223" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="6"/>
+</svg>
