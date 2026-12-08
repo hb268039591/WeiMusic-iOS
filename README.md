@@ -1,7 +1,7 @@
 <h1 align="center">薇Music 移动版</h1>
 
 薇Music 修改版说明、验证结果和构建方式见 [WEIMUSIC-CHANGES.md](WEIMUSIC-CHANGES.md)。
-请进tg群https://t.me/YPlayerGroup
+
 <p align="center">
   <img src="doc/images/app-icon.png" width="160" alt="LX-Y Music 图标">
 </p>
