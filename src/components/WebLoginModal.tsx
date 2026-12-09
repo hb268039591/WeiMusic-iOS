@@ -1,7 +1,7 @@
-import { forwardRef, useImperativeHandle, useRef, useCallback } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import Modal, { type ModalType } from '@/components/common/Modal';
-import WebView, { type WebViewNavigation } from 'react-native-webview';
+import WebView from 'react-native-webview';
 import { useTheme } from '@/store/theme/hook';
 import { useStatusbarHeight } from '@/store/common/hook';
 import { Icon } from '@/components/common/Icon';
@@ -9,10 +9,10 @@ import Text from '@/components/common/Text';
 import { toast } from '@/utils/tools';
 import wyApi from '@/utils/musicSdk/wy/user';
 import CookieManager from '@react-native-cookies/cookies';
+import { saveWyCookie } from '@/core/wyCookie';
 
 
 const LOGIN_URL = 'https://music.163.com/m/login';
-const SUCCESS_URL_FLAG = 'music.163.com';
 
 export interface WebLoginModalType {
   show: () => void;
@@ -36,64 +36,69 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
   const modalRef = useRef<ModalType>(null);
   const webViewRef = useRef<any>(null);
   const loggedInRef = useRef(false);
-  const isCheckingRef = useRef(false);
+  const sessionRef = useRef(0);
+  const activeRef = useRef(false);
+  const checkingSessionRef = useRef<number | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [sessionKey, setSessionKey] = useState(0);
+  const [message, setMessage] = useState('请完成网易云登录，成功后会自动保存 Cookie');
   const theme = useTheme();
 
   useImperativeHandle(ref, () => ({
     show() {
       loggedInRef.current = false;
-      isCheckingRef.current = false;
+      activeRef.current = true;
+      sessionRef.current += 1;
+      checkingSessionRef.current = null;
+      setSessionKey(sessionRef.current);
+      setMessage('请完成网易云登录，成功后会自动保存 Cookie');
+      setVisible(true);
       modalRef.current?.setVisible(true);
     },
   }));
 
-  const handleClose = useCallback(() => {
-    modalRef.current?.setVisible(false);
+  const stopPolling = useCallback(() => {
+    activeRef.current = false;
+    sessionRef.current += 1;
+    setVisible(false);
   }, []);
 
-  const stopPolling = () => {
-  };
+  const handleClose = useCallback(() => {
+    stopPolling();
+    modalRef.current?.setVisible(false);
+  }, [stopPolling]);
 
-  const handleNavigationStateChange = async (navState: WebViewNavigation) => {
-    console.log('Web登录: 页面导航状态变化:', navState.url);
-    const url = navState.url;
-    const isLoggedIn = url.includes(SUCCESS_URL_FLAG) && !url.includes('/login') && !url.includes('/m/login');
-    if (isLoggedIn) {
-      console.log('Web登录: extracting cookies via CookieManager');
-      try {
-        const cookies = await CookieManager.get(navState.url, true);
-        const cookieString = Object.values(cookies)
-          .map(c => `${c.name}=${c.value}`)
-          .join('; ');
-        console.log('Web登录: CookieManager captured cookies');
-        handleMessage({ nativeEvent: { data: cookieString } });
-      } catch (err) {
-        console.error('Web登录: CookieManager extraction failed, falling back to document.cookie', err);
-        webViewRef.current?.injectJavaScript('window.ReactNativeWebView.postMessage(document.cookie);');
-      }
-    }
-  };
-  const handleMessage = async (event: any) => {
-    console.log('Web登录: 收到消息:', event.nativeEvent.data);
-    if (loggedInRef.current || isCheckingRef.current) return;
-
-    const cookie = event.nativeEvent.data;
-    if (!cookie || !cookie.includes('S_INFO=')) return;
-
-    isCheckingRef.current = true;
+  const captureCookie = useCallback(async () => {
+    const session = sessionRef.current;
+    const isCurrent = () => activeRef.current && sessionRef.current === session;
+    if (!isCurrent() || loggedInRef.current || checkingSessionRef.current === session) return;
+    checkingSessionRef.current = session;
     try {
-      await wyApi.getUid(cookie);
-
+      // Read the WKWebView store, including HttpOnly cookies, even on SPA login pages.
+      const cookies = await CookieManager.get('https://music.163.com', true);
+      if (!isCurrent() || !cookies.MUSIC_U?.value) return;
+      const cookie = Object.values(cookies).map(c => `${c.name}=${c.value}`).join('; ');
+      setMessage('正在验证并保存登录状态…');
+      await wyApi.getUid(cookie, 0, { silent: true, forceRefresh: true });
+      if (!isCurrent()) return;
+      await saveWyCookie(cookie, isCurrent);
+      if (!isCurrent()) return;
       loggedInRef.current = true;
-      (global.app_event as any).emit('wy-cookie-set', cookie);
       toast('登录成功，已自动获取Cookie！');
       handleClose();
-    } catch (error) {
-      console.log('Web登录: Cookie验证失败:', (error as Error).message);
+    } catch {
+      if (isCurrent()) setMessage('暂未完成验证，请完成登录或稍后重试；原 Cookie 已保留');
     } finally {
-      isCheckingRef.current = false;
+      if (checkingSessionRef.current === session) checkingSessionRef.current = null;
     }
-  };
+  }, [handleClose]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setInterval(() => { void captureCookie(); }, 1500);
+    return () => { clearInterval(timer); };
+  }, [visible, captureCookie]);
+  useEffect(() => () => { activeRef.current = false; sessionRef.current += 1; }, []);
 
   const injectedJavaScriptBeforeContentLoaded = `
     (function() {
@@ -164,21 +169,27 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
     <Modal ref={modalRef} onHide={stopPolling} statusBarPadding={false} bgHide={false}>
       <View style={[styles.container, { backgroundColor: theme['c-content-background'] }]}>
         <Header onClose={handleClose} />
-        <WebView
+        <Text style={styles.loginHint} size={12} color={theme['c-font-label']}>{message}</Text>
+        {visible && <WebView
+          key={sessionKey}
           ref={webViewRef}
           source={{ uri: LOGIN_URL }}
-          onMessage={handleMessage}
+          onMessage={() => { void captureCookie(); }}
           injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
           injectedJavaScript={injectedJavaScript}
-          onNavigationStateChange={handleNavigationStateChange}
+          onNavigationStateChange={() => { void captureCookie(); }}
+          onLoadEnd={() => { void captureCookie(); }}
+          sharedCookiesEnabled
+          thirdPartyCookiesEnabled
           userAgent="Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-        />
+        />}
       </View>
     </Modal>
   );
 });
 
 const styles = StyleSheet.create({
+  loginHint: { paddingHorizontal: 16, paddingVertical: 10 },
   container: {
     flex: 1,
     flexDirection: 'column',

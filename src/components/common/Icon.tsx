@@ -23,6 +23,7 @@ const HEART_NAMES = new Set(['love', 'love-filled'])
 
 export const Icon = memo(({ size = 15, rawSize, color, style, ...props }: IconProps) => {
   const theme = useTheme()
+  const textShadow = useTextShadow()
   if (HEART_NAMES.has(props.name as string)) {
     return (
       <SvgIcon
@@ -34,7 +35,6 @@ export const Icon = memo(({ size = 15, rawSize, color, style, ...props }: IconPr
       />
     )
   }
-  const textShadow = useTextShadow()
   const newStyle = textShadow
     ? StyleSheet.compose(
         {

@@ -8,11 +8,12 @@ import Text from '@/components/common/Text'
 
 export interface InputItemProps extends InputProps {
   value: string
+  compact?: boolean
   label: string
   onChanged: (text: string, callback: (vlaue: string) => void) => void
 }
 
-export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
+export default memo(({ value, label, onChanged, compact = false, ...props }: InputItemProps) => {
   const [text, setText] = useState(value)
   const textRef = useRef(value)
   const isMountRef = useRef(false)
@@ -70,7 +71,7 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
   }, [])
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && { paddingLeft: 0, marginBottom: 12 }]}>
       <Text style={styles.label} size={14}>
         {label}
       </Text>
@@ -79,7 +80,7 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
         ref={inputRef}
         onChangeText={handleSetSelectMode}
         {...props}
-        style={StyleSheet.compose({ ...styles.input, backgroundColor: theme['c-primary-input-background'] }, props.style)}
+        style={StyleSheet.compose({ ...styles.input, ...(compact ? { maxWidth: undefined, minHeight: 40, borderRadius: 8, paddingHorizontal: 10 } : {}), backgroundColor: theme['c-primary-input-background'] }, props.style)}
         onBlur={saveValue}
       />
     </View>

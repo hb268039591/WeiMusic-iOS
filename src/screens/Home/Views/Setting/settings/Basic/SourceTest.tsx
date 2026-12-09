@@ -1,12 +1,11 @@
-import { memo, useState, useCallback, useEffect, useRef, useMemo } from 'react'
-import { View, StyleSheet, TextInput, Clipboard, TouchableOpacity, Animated } from 'react-native'
+import { memo, useState, useCallback, useEffect, useRef } from 'react'
+import { View, StyleSheet, TextInput, Clipboard } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Text from '@/components/common/Text'
 import Button from '../../components/Button'
 import CheckBox from '@/components/common/CheckBox'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
-import { useSettingValue } from '@/store/setting/hook'
 import musicSdk from '@/utils/musicSdk'
 import { log, getSourceTestLogs, clearSourceTestLogs, sourceTestLog } from '@/utils/log'
 import { getMusicQualityInfo } from '@/utils/musicSdk/wy/quality_detail'
@@ -14,7 +13,7 @@ import { getMusicUrl } from '@/core/music/online'
 import { clearMusicUrl, storageDataPrefix } from '@/utils/data'
 import { toast } from '@/utils/tools'
 import LogConfirmAlert, { type LogConfirmAlertType } from '@/components/common/LogConfirmAlert'
-import { SvgIcon } from '@/components/common/SvgIcon'
+import SettingGroup from '../../components/SettingGroup'
 import { useStatus } from '@/store/userApi'
 
 const sources = [
@@ -163,7 +162,6 @@ const saveSettings = async (settings: TestSettings) => {
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
-  const subContainerOpacity = useSettingValue('theme.subContainerOpacity')
   const apiStatus = useStatus()  // 监听API状态变化，触发重新渲染
   const [isTesting, setIsTesting] = useState(false)
   
@@ -204,27 +202,6 @@ export default memo(() => {
   const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map())
   
-  // 折叠展开状态
-  const initialExpanded = false
-  const [expanded, setExpanded] = useState(initialExpanded)
-  const rotateAnimRef = useRef(new Animated.Value(initialExpanded ? 0 : 1))
-  const rotateInterpolate = useMemo(() => 
-    rotateAnimRef.current.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0deg', '180deg'],
-    }),
-  []
-  )
-  
-  useEffect(() => {
-    Animated.spring(rotateAnimRef.current, {
-      toValue: expanded ? 0 : 1,
-      useNativeDriver: true,
-      friction: 7,
-      tension: 40,
-    }).start()
-  }, [expanded])
-
   useEffect(() => {
     const load = async () => {
       const [savedKeywords, savedSettings] = await Promise.all([
@@ -1355,30 +1332,7 @@ export default memo(() => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: `rgba(255, 255, 255, ${subContainerOpacity / 100})` }]}>
-      <TouchableOpacity 
-        style={styles.titleRow} 
-        onPress={() => {
-          setExpanded(value => !value)
-        }}
-        activeOpacity={0.7}
-      >
-        <Text style={[styles.title, { color: theme['c-font'] }]}>
-          {t('setting_basic_source_test_title')}
-        </Text>
-        <View style={styles.iconContainer}>
-          <Animated.View style={{ transform: [{ rotate: rotateInterpolate }] }}>
-            <SvgIcon 
-              name="collapse" 
-              size={16} 
-              color={theme['c-font-label']} 
-            />
-          </Animated.View>
-        </View>
-      </TouchableOpacity>
-
-      {expanded && (
-        <>
+    <SettingGroup title={t('setting_basic_source_test_title')} description="检测各平台的可用性、音质与响应时间">
       <View style={styles.keywordsSection}>
         <Text style={[styles.sectionTitle, { color: theme['c-font-label'] }]}>
           各平台搜索关键词
@@ -1717,33 +1671,11 @@ export default memo(() => {
           </Text>
         </View>
       </LogConfirmAlert>
-        </>
-      )}
-    </View>
+    </SettingGroup>
   )
 })
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 16,
-    padding: 16,
-    borderRadius: 12,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '600',
-    letterSpacing: 0.3,
-    flex: 1,
-  },
-  iconContainer: {
-    paddingHorizontal: 8,
-  },
   desc: {
     fontSize: 13,
     opacity: 0.6,
@@ -1815,6 +1747,7 @@ const styles = StyleSheet.create({
 
   buttonRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
     marginBottom: 16,
@@ -1852,17 +1785,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginTop: 12,
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
   },
 
   settingsLabel: {
     fontSize: 13,
     color: '#666666',
-    width: 104,
+    flex: 1,
   },
 
   settingsInput: {
-    width: 70,
+    width: 64,
     height: 36,
     paddingHorizontal: 4,
     fontSize: 14,

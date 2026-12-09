@@ -70,6 +70,9 @@ test('settings groups start collapsed, toggle independently and reset on re-entr
 test('source, source test and platform controls share one settings group', async () => {
   const load = loadModules({
     '../components/Section': props => React.createElement('Section', props),
+    '../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
+    '../../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
+    '@/components/common/Text': 'Text', '@/store/theme/hook': { useTheme: () => ({}) },
     '@/lang/i18n': { useI18n: () => key => key },
     './Basic/Source': 'Source', './Basic/SourceTest': 'SourceTest', './Basic/SourceName': 'SourceName',
     './Basic/WyCookie': 'WyCookie', './Basic/TxCookie': 'TxCookie', './Basic/KgCookie': 'KgCookie',
@@ -77,16 +80,209 @@ test('source, source test and platform controls share one settings group', async
   })
   let tree
   await act(async () => { tree = Renderer.create(React.createElement(load('src/screens/Home/Views/Setting/settings/PlatformScreen.tsx').default)) })
-  for (const type of ['Source', 'SourceTest', 'SourceName', 'WyCookie', 'TxCookie', 'KgCookie', 'SerpApiKey', 'WebLoginBtn']) {
+  for (const type of ['Source', 'SourceTest', 'SourceName', 'WyCookie', 'TxCookie', 'KgCookie', 'SerpApiKey']) {
     assert.equal(tree.root.findAllByType(type).length, 1)
   }
+  assert.equal(tree.root.findAllByType('WebLoginBtn').length, 3)
   await act(async () => tree.unmount())
+})
+
+test('the icon component calls the same hooks when switching from a heart to a font icon', async () => {
+  const useTheme = () => ({ 'c-font': '#111', 'c-primary-dark-300-alpha-800': '#000' })
+  const load = loadModules({
+    'react-native': { StyleSheet: { compose: (...values) => values } },
+    'react-native-vector-icons': { createIconSetFromIcoMoon: () => props => React.createElement('FontIcon', props) },
+    '@/resources/fonts/selection.json': {},
+    '@/utils/pixelRatio': { scaleSizeW: value => value },
+    '@/store/theme/hook': { useTextShadow: () => React.useState(false)[0], useTheme },
+    './SvgIcon': { SvgIcon: props => React.createElement('SvgIcon', props) },
+  })
+  const Icon = load('src/components/common/Icon.tsx').Icon
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Icon, { name: 'love', size: 23 })) })
+  await act(async () => tree.update(React.createElement(Icon, { name: 'home', size: 23 })))
+  assert.equal(tree.root.findAllByType('FontIcon').length, 1)
+  await act(async () => tree.unmount())
+})
+
+test('NetEase cookie saving is scoped, verified and preserves the supplied request cookie', async () => {
+  const settingUpdates = []
+  const cookieUpdates = []
+  const load = loadModules({
+    '@react-native-cookies/cookies': { __esModule: true, default: {
+      get: async (...args) => { cookieUpdates.push(['get', ...args]); return {} },
+      clearByName: async (...args) => { cookieUpdates.push(['clearByName', ...args]) },
+      set: async (...args) => { cookieUpdates.push(['set', ...args]) },
+    } },
+    '@/core/common': { updateSetting: value => settingUpdates.push(value) },
+  })
+  const { saveWyCookie } = load('src/core/wyCookie.ts')
+  await saveWyCookie('MUSIC_U=new; token=a=b')
+  assert.equal(settingUpdates.length, 1)
+  assert.equal(settingUpdates[0]['common.wy_cookie'], 'MUSIC_U=new; token=a=b')
+  assert.ok(cookieUpdates.some(([action, _url, cookie]) => action === 'set' && cookie?.name === 'token' && cookie.value === 'a=b'))
+  settingUpdates.length = 0
+  cookieUpdates.length = 0
+  await saveWyCookie('MUSIC_U=stale', () => false)
+  assert.deepEqual(cookieUpdates, [])
+  assert.deepEqual(settingUpdates, [])
 })
 
 function emitter() {
   const handlers = new Map()
   return { on(name, fn) { if (!handlers.has(name)) handlers.set(name, new Set()); handlers.get(name).add(fn) }, off(name, fn) { handlers.get(name)?.delete(fn) }, emit(name, ...args) { for (const fn of handlers.get(name) || []) fn(...args) } }
 }
+
+test('source setting cards preserve mounted controls when folded and reset on re-entry', async () => {
+  let mounts = 0
+  const Content = () => { React.useEffect(() => { mounts++ }, []); return React.createElement('Control') }
+  const load = loadModules({
+    'react-native': { View: 'View', TouchableOpacity: 'Button', StyleSheet: { create: value => value, hairlineWidth: 1 } },
+    '@/components/common/Text': 'Text', '@/components/common/SvgIcon': { SvgIcon: 'Icon' },
+    '@/store/theme/hook': { useTheme: () => ({}) },
+  })
+  const Group = load('src/screens/Home/Views/Setting/components/SettingGroup.tsx').default
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Group, { title: 'source', description: 'test' }, React.createElement(Content))) })
+  assert.equal(tree.root.findByType('Button').props.accessibilityState.expanded, false)
+  assert.equal(mounts, 0)
+  await act(async () => tree.root.findByType('Button').props.onPress())
+  await act(async () => tree.root.findByType('Button').props.onPress())
+  assert.equal(tree.root.findByType('Button').props.accessibilityState.expanded, false)
+  assert.equal(tree.root.findAllByType('Control').length, 1)
+  await act(async () => tree.root.findByType('Button').props.onPress())
+  assert.equal(mounts, 1)
+  await act(async () => tree.unmount())
+})
+
+function loginFixture() {
+  const timers = new Map()
+  const calls = { verified: [], saved: [], toasts: [] }
+  const fixture = { cookies: {}, verify: async () => '123', timers, calls }
+  const Modal = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ setVisible() {} }))
+    return React.createElement('LoginModal', props)
+  })
+  const load = loadModules({
+    'react-native': { View: 'View', TouchableOpacity: 'Button', StyleSheet: { create: value => value } },
+    '@/components/common/Modal': Modal, 'react-native-webview': 'WebView',
+    '@/store/theme/hook': { useTheme: () => ({}) }, '@/store/common/hook': { useStatusbarHeight: () => 0 },
+    '@/components/common/Icon': { Icon: 'Icon' }, '@/components/common/Text': 'Text',
+    '@/utils/tools': { toast: text => calls.toasts.push(text) },
+    '@/utils/musicSdk/wy/user': { getUid: async (...args) => { calls.verified.push(args); return fixture.verify() } },
+    '@react-native-cookies/cookies': { get: async () => fixture.cookies },
+    '@/core/wyCookie': { saveWyCookie: async (cookie, isCurrent) => { if (isCurrent()) calls.saved.push(cookie) } },
+  }, {}, [], {
+    setInterval: fn => { const key = {}; timers.set(key, fn); return key },
+    clearInterval: key => timers.delete(key),
+  })
+  fixture.Component = load('src/components/WebLoginModal.tsx').default
+  fixture.capture = async tree => { await act(async () => tree.root.findByType('WebView').props.onLoadEnd()) }
+  return fixture
+}
+
+test('NetEase cookie changes refresh identity immediately and discard stale collection responses', async () => {
+  const handlers = new Map()
+  const values = {}
+  const toasts = []
+  let resolveOld
+  const actions = Object.fromEntries(['setWyUid', 'setWyFollowedArtists', 'setWyLikedSongs', 'setWySubscribedAlbums'].map(key => [key, value => { values[key] = value }]))
+  const load = loadModules({
+    '@/store/player/state': { musicInfo: { pic: '' } }, '@/components/common/ImageBackground': { prefetch: async () => {} },
+    '@/core/common': { setBgPic() {}, updateSetting() {} },
+    '@/utils/musicSdk/wy/user': {
+      getUid: async cookie => cookie,
+      getLikedSongList: uid => uid === 'old' ? new Promise(resolve => { resolveOld = resolve }) : Promise.resolve([2]),
+      getAllSublist: async () => { throw new Error('collection unavailable') }, getAllSubAlbumList: async () => ['album'],
+    },
+    '@/utils/musicSdk/tx/user': {}, '@/store/user/action': actions,
+    '@/utils/musicSdk/kg/utils/api': {}, '@/utils/tools': { toast: text => toasts.push(text) },
+  }, { state_event: { on: (name, fn) => { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(fn) } } })
+  await load('src/core/init/common.ts').default({ 'theme.dynamicBg': false })
+  const update = cookie => Promise.all(handlers.get('configUpdated').map(fn => fn(['common.wy_cookie'], { 'common.wy_cookie': cookie })))
+  const old = update('old')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(values.setWyUid, 'old')
+  await update('new')
+  assert.equal(values.setWyUid, 'new')
+  assert.deepEqual(values.setWyLikedSongs, [2])
+  assert.equal(toasts.length, 1)
+  resolveOld([1])
+  await old
+  assert.deepEqual(values.setWyLikedSongs, [2])
+  await update('')
+  assert.equal(values.setWyUid, '')
+  assert.equal(values.setWyLikedSongs.length, 0)
+})
+
+test('NetEase login verification bypasses cached identity and suppresses expired-session toasts', async () => {
+  const requests = []
+  const toasts = []
+  let account = { id: 123, vipType: 1 }
+  const load = loadModules({
+    '../../request': { httpFetch: (url, options) => { requests.push(options); return { promise: Promise.resolve({ statusCode: 200, body: { code: 200, account } }) } } },
+    './utils/crypto': { weapi: value => value }, '@/utils/data': { getWyUidCache: async () => ({ uid: 'cached', vipType: 0 }), saveWyUidCache: async () => {} },
+    '@/utils/tools': { toast: text => toasts.push(text), toMD5: value => value },
+    '@/store/setting/state': { setting: {} }, '@/store/user/action': { setWyVipType() {} },
+  }, {}, [], { setTimeout: callback => callback() })
+  const api = load('src/utils/musicSdk/wy/user.js').default
+  assert.equal(await api.getUid('MUSIC_U=new', 0, { silent: true, forceRefresh: true }), 123)
+  assert.equal(requests[0].headers.cookie, 'MUSIC_U=new')
+  assert.equal(requests[0].sensitive, true)
+  account = null
+  await assert.rejects(() => api.getUid('MUSIC_U=bad', 0, { silent: true, forceRefresh: true }))
+  assert.equal(toasts.length, 0)
+})
+
+test('NetEase login waits for auth cookie, saves once and removes the polling WebView', async () => {
+  const f = loginFixture()
+  const ref = React.createRef()
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(f.Component, { ref })); })
+  await act(async () => ref.current.show())
+  f.cookies = { S_INFO: { name: 'S_INFO', value: 'incomplete' } }
+  await f.capture(tree)
+  assert.equal(f.calls.verified.length, 0)
+  f.cookies = { MUSIC_U: { name: 'MUSIC_U', value: 'new' } }
+  await f.capture(tree)
+  assert.equal(f.calls.verified.length, 1)
+  assert.equal(f.calls.verified[0][0], 'MUSIC_U=new')
+  assert.equal(f.calls.verified[0][2].forceRefresh, true)
+  assert.equal(f.calls.saved.length, 1)
+  assert.equal(f.calls.toasts.length, 1)
+  assert.equal(tree.root.findAllByType('WebView').length, 0)
+  assert.equal(f.timers.size, 0)
+  await act(async () => tree.unmount())
+})
+
+test('NetEase login retries quietly and ignores stale validation after closing and reopening', async () => {
+  const f = loginFixture()
+  const ref = React.createRef()
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(f.Component, { ref })) })
+  await act(async () => ref.current.show())
+  f.cookies = { MUSIC_U: { name: 'MUSIC_U', value: 'candidate' } }
+  f.verify = async () => { throw new Error('temporary network error') }
+  await f.capture(tree)
+  assert.equal(f.calls.saved.length, 0)
+  assert.equal(f.calls.toasts.length, 0)
+  let resolveOld
+  f.verify = () => new Promise(resolve => { resolveOld = resolve })
+  await f.capture(tree)
+  await f.capture(tree)
+  assert.equal(f.calls.verified.length, 2, 'duplicate capture is ignored while validating')
+  await act(async () => tree.root.findByType('LoginModal').props.onHide())
+  assert.equal(f.timers.size, 0)
+  await act(async () => ref.current.show())
+  f.verify = async () => 'new-user'
+  await f.capture(tree)
+  assert.equal(f.calls.saved.length, 1)
+  await act(async () => resolveOld('old-user'))
+  assert.equal(f.calls.saved.length, 1, 'stale validation cannot save into a new session')
+  assert.equal(f.calls.toasts.length, 1)
+  await act(async () => tree.unmount())
+  assert.equal(f.timers.size, 0)
+})
 
 test('about page shows release history, author and repository, and expands older releases', async () => {
   const urls = []
@@ -96,17 +292,17 @@ test('about page shows release history, author and repository, and expands older
     '@/components/common/Text': props => React.createElement('Text', props),
     '@/components/common/Icon': { Icon: props => React.createElement('Icon', props) },
     '@/store/theme/hook': { useTheme: () => ({ 'c-font-label': '#666666', 'c-app-background': '#ffffff', 'c-content-background': '#f5f7fb' }) },
-    '@/config/weiMusic': { APP_NAME: '薇Music', APP_VERSION: '1.0.14', APP_AUTHOR: 'hb268039591', APP_GITHUB: 'https://github.com/hb268039591/WeiMusic-IPA/' },
+    '@/config/weiMusic': { APP_NAME: '薇Music', APP_VERSION: '1.0.15', APP_AUTHOR: 'hb268039591', APP_GITHUB: 'https://github.com/hb268039591/WeiMusic-IPA/' },
     '@/resources/wei-music-icon.png': 1,
   })
   let tree
   await act(async () => { tree = Renderer.create(React.createElement(load('src/screens/Home/Views/Setting/settings/About.tsx').AboutContent)) })
   const text = () => JSON.stringify(tree.toJSON())
   assert.ok(text().includes('hb268039591'))
-  assert.ok(text().includes('1.0.14'))
+  assert.ok(text().includes('1.0.15'))
   assert.ok(!tree.root.findAllByType('Text').some(node => node.props.children === '服务地址'))
   assert.ok(!text().includes('music.api.hoilai.cn'))
-  const latest = tree.root.findByProps({ accessibilityLabel: 'v1.0.14 更新日志', accessibilityRole: 'button' })
+  const latest = tree.root.findByProps({ accessibilityLabel: 'v1.0.15 更新日志', accessibilityRole: 'button' })
   assert.equal(latest.props.accessibilityState.expanded, true)
   const older = () => tree.root.findByProps({ accessibilityLabel: 'v1.0.12 更新日志', accessibilityRole: 'button' })
   assert.equal(older().props.accessibilityState.expanded, false)
@@ -585,6 +781,11 @@ test('sensitive requests do not print URLs, response errors or transmit log-cont
   await httpFetch('https://y.qq.com/update?key=fake-test-secret', { sensitive: true }).promise
   assert.equal(logs.length, 0)
   assert.equal(requests[0].options.sensitive, undefined)
+    await httpFetch('https://music.163.com/weapi/account/get', { headers: { cookie: 'MUSIC_U=new-login-cookie' } }).promise
+    assert.equal(requests[1].options.headers.cookie, 'MUSIC_U=new-login-cookie')
+    await httpFetch('https://music.163.com/weapi/account/get').promise
+    assert.equal(requests[2].options.headers.cookie, undefined)
+    logs.length = 0
   fail = true
   await assert.rejects(httpFetch('https://example.test/?key=fake-test-secret', { sensitive: true }).promise)
   assert.equal(logs.length, 0)

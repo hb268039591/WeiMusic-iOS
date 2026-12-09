@@ -6,7 +6,7 @@ import settingState from "@/store/setting/state";
 import { setWyVipType } from "@/store/user/action";
 
 export default {
-  async getUid(cookie, retryNum = 0) {
+  async getUid(cookie, retryNum = 0, options = {}) {
     if (!cookie) throw new Error('Cookie is required to get UID');
     const maxRetries = 3;
     const retryDelay = 200;
@@ -14,7 +14,7 @@ export default {
     try {
       const hashedCookie = toMD5(cookie);
       const cachedData = await getWyUidCache(hashedCookie);
-      if (cachedData) {
+      if (cachedData && !options.forceRefresh) {
         setWyVipType(cachedData.vipType);
         return cachedData.uid;
       }
@@ -22,6 +22,7 @@ export default {
       const csrfToken = (cookie.match(/_csrf=([^(;|$)]+)/) || [])[1];
       const request = httpFetch('https://music.163.com/weapi/nuser/account/get', {
         method: 'post',
+        sensitive: true,
         headers: {
           'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 Edg/108.0.1462.54',
@@ -37,7 +38,7 @@ export default {
 
       if (statusCode !== 200 || body.code !== 200) throw new Error('获取UID失败');
       if (!body.account) {
-        toast('登录已过期或Cookie无效', 'long');
+        if (!options.silent && retryNum === maxRetries) toast('登录已过期或Cookie无效', 'long');
         throw new Error('登录已过期或Cookie无效');
       }
 
@@ -48,9 +49,9 @@ export default {
     } catch (error) {
       if (retryNum < maxRetries) {
         await new Promise(resolve => setTimeout(resolve, retryDelay));
-        return this.getUid(cookie, retryNum + 1);
+        return this.getUid(cookie, retryNum + 1, options);
       } else {
-        console.error('获取UID失败 (重试次数已达上限)', error);
+        if (!options.silent) console.error('获取UID失败 (重试次数已达上限)');
         throw error;
       }
     }

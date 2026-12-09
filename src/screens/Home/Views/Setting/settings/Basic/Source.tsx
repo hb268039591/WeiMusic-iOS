@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useRef, useState, useEffect } from 'react'
 
 import { View, ScrollView, Animated, PanResponder, StyleSheet } from 'react-native'
 
-import SubTitle from '../../components/SubTitle'
+import SettingGroup from '../../components/SettingGroup'
 import CheckBox from '@/components/common/CheckBox'
 import { createStyle } from '@/utils/tools'
 import { setApiSource } from '@/core/apiSource'
@@ -242,7 +242,6 @@ const UserApiItem = memo(({
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
-  const subContainerOpacity = useSettingValue('theme.subContainerOpacity')
   const list = useMemo(
     () =>
       apiSourceList.map((s) => ({
@@ -454,14 +453,14 @@ export default memo(() => {
   const reorderHint = t('setting_basic_source_user_api_reorder_tip')
 
   return (
-    <SubTitle title={t('setting_basic_source')} collapsible sectionId="setting_basic_source_user_api">
+    <SettingGroup title={t('setting_basic_source')} description="选择播放音源，管理导入与排序">
       <View style={styles.list}>
         {list.map(({ id, name }) => (
           <BuiltInItem name={name} id={id} key={id} change={setApiSourceId} />
         ))}
       </View>
       {userApiList.length > 0 && (
-        <View style={{ ...styles.userApiContainer, backgroundColor: `rgba(255, 255, 255, ${subContainerOpacity / 100})` }}>
+        <View style={[styles.userApiContainer, { borderColor: theme['c-border-background'] }]}>
           <ScrollView
             style={styles.userApiScrollView}
             keyboardShouldPersistTaps={'always'}
@@ -501,7 +500,7 @@ export default memo(() => {
         <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
       </View>
       <UserApiEditModal ref={modalRef} />
-    </SubTitle>
+    </SettingGroup>
   )
 })
 
@@ -514,7 +513,7 @@ const styles = createStyle({
     marginTop: 10,
     borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   userApiScrollView: {
     flexGrow: 0,

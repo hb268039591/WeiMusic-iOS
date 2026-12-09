@@ -3,7 +3,7 @@ import { prefetch } from '@/components/common/ImageBackground'
 import { setBgPic, updateSetting } from '@/core/common'
 import wyUserApi from '@/utils/musicSdk/wy/user';
 import txUserApi from '@/utils/musicSdk/tx/user';
-import { setWyFollowedArtists, setWyLikedSongs, setWySubscribedAlbums, setTxLikedSongs, setKgLikedSongs } from '@/store/user/action';
+import { setWyUid, setWyFollowedArtists, setWyLikedSongs, setWySubscribedAlbums, setTxLikedSongs, setKgLikedSongs } from '@/store/user/action';
 import { getUserPlaylists, getPlaylistSongs } from '@/utils/musicSdk/kg/utils/api';
 import { toast } from '@/utils/tools';
 
@@ -48,26 +48,36 @@ export default async (setting: LX.AppSetting) => {
     }
   }
 
-  const handleWyCookieUpdate = (keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) => {
+  let wyCookieRevision = 0;
+  const handleWyCookieUpdate = async (keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) => {
     if (!keys.includes('common.wy_cookie')) return;
+    const revision = ++wyCookieRevision;
+    const isCurrent = () => revision === wyCookieRevision;
     const cookie = setting['common.wy_cookie'];
     if (cookie) {
-      console.log('正在刷新网易云数据...');
-      wyUserApi.getUid(cookie)
-        .then((uid: any) => Promise.all([
+      try {
+        const uid = await wyUserApi.getUid(cookie, 0, { silent: true });
+        if (!isCurrent()) return;
+        setWyUid(String(uid));
+        const results = await Promise.allSettled([
           wyUserApi.getLikedSongList(uid, cookie),
           wyUserApi.getAllSublist(),
           wyUserApi.getAllSubAlbumList(),
-        ]))
-        .then(([likedIds, followedArtists, subscribedAlbums]: any[]) => {
-          setWyLikedSongs(likedIds);
-          setWyFollowedArtists(followedArtists);
-          setWySubscribedAlbums(subscribedAlbums);
-        })
-        .catch((err: any) => {
-          toast(`网易云数据获取失败: ${err.message}`);
-        });
+        ]);
+        if (!isCurrent()) return;
+        const [liked, artists, albums] = results;
+        if (liked.status === 'fulfilled') setWyLikedSongs(liked.value);
+        if (artists.status === 'fulfilled') setWyFollowedArtists(artists.value);
+        if (albums.status === 'fulfilled') setWySubscribedAlbums(albums.value);
+        if (results.some(result => result.status === 'rejected')) toast('登录状态已保存，部分网易云收藏暂未同步，请稍后刷新');
+      } catch {
+        if (isCurrent()) toast('Cookie 已保存，暂未能同步网易云账号，请检查网络或重新登录');
+      }
     } else {
+      setWyUid('');
+      setWyLikedSongs([]);
+      setWyFollowedArtists([]);
+      setWySubscribedAlbums([]);
     }
   };
 

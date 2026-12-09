@@ -6,7 +6,7 @@ import { memo, useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 import { useI18n } from '@/lang';
 
-export default memo(() => {
+export default memo(({ compact = false }: { compact?: boolean }) => {
   const t = useI18n();
   const kgCookie = useSettingValue('common.kg_cookie');
 
@@ -34,6 +34,10 @@ export default memo(() => {
   return (
     <View style={styles.content}>
       <InputItem
+        compact={compact}
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry
         value={kgCookie}
         label={t('setting_basic_kg_cookie')}
         onChanged={handleKgCookieChanged}

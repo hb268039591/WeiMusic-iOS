@@ -1,6 +1,17 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.15",
+    "date": "2026-12-09",
+    "changes": [
+      "修复网易云登录验证使用旧 Cookie 导致首次获取误报失败。",
+      "完善登录轮询、重复验证与关闭重进处理，登录后立即刷新账号状态。",
+      "修复图标切换时 Hooks 调用次数变化导致的报错。",
+      "重整源与平台设置：统一折叠卡片、间距与输入框，按平台归组登录和 Cookie 管理。",
+      "Cookie 与密钥输入默认隐藏，保留已登录平台的数据。"
+    ]
+  },
+  {
     "version": "1.0.14",
     "date": "2026-12-08",
     "changes": [

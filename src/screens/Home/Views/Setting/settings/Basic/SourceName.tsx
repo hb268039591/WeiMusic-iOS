@@ -36,7 +36,7 @@ const Item = ({ id, name }: { id: SourceNameType; name: string }) => {
   )
 }
 
-export default memo(() => {
+export default memo(({ compact = false }: { compact?: boolean }) => {
   const t = useI18n()
   const list = useMemo(() => {
     return [
@@ -52,7 +52,7 @@ export default memo(() => {
   }, [t])
 
   return (
-    <SubTitle title={t('setting_basic_sourcename')}>
+    <SubTitle title={t('setting_basic_sourcename')} compact={compact}>
       <View style={styles.list}>
         {list.map(({ id, name }) => (
           <Item name={name} id={id} key={id} />

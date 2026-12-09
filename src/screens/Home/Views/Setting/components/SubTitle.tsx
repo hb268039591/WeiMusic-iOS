@@ -10,11 +10,12 @@ interface Props {
   title: string
   children: React.ReactNode | React.ReactNode[]
   collapsible?: boolean
+  compact?: boolean
   sectionId?: keyof LX.AppSetting['common.sectionExpandedStatus']
 }
 
 export default memo(
-  ({ title, children, collapsible = false, sectionId }: Props) => {
+  ({ title, children, collapsible = false, compact = false, sectionId }: Props) => {
     const theme = useTheme()
     const initialExpanded = false
     
@@ -45,8 +46,8 @@ export default memo(
 
     if (!collapsible) {
       return (
-        <View style={styles.container}>
-          <Text style={styles.title}>{title}</Text>
+        <View style={[styles.container, compact && { paddingLeft: 0, marginBottom: 12 }]}>
+          <Text style={[styles.title, compact && { marginLeft: 0 }]} size={compact ? 14 : 15}>{title}</Text>
           {children}
         </View>
       )

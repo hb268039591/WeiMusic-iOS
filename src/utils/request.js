@@ -111,9 +111,10 @@ const handleRequestData = async (
     },
     headers
   )
-  if (url.includes('music.163.com')) {
+  const hasCookie = Object.keys(headers).some(key => key.toLowerCase() === 'cookie')
+  if (!hasCookie && url.includes('music.163.com')) {
     headers.cookie = settingState.setting['common.wy_cookie']
-  } else if (url.includes('y.qq.com')) {
+  } else if (!hasCookie && url.includes('y.qq.com')) {
     headers.cookie = settingState.setting['common.tx_cookie']
     if (!sensitive) console.log('[TX] req:', options.method || 'get', url.substring(0, 80))
   }
