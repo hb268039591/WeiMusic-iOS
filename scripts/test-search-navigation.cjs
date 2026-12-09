@@ -164,7 +164,7 @@ function loginFixture() {
     return React.createElement('LoginModal', props)
   })
   const load = loadModules({
-    'react-native': { View: 'View', TouchableOpacity: 'Button', StyleSheet: { create: value => value } },
+    'react-native': { View: 'View', TouchableOpacity: 'Button', StyleSheet: { hairlineWidth: 1, create: value => value } },
     '@/components/common/Modal': Modal, 'react-native-webview': 'WebView',
     '@/store/theme/hook': { useTheme: () => ({}) }, '@/store/common/hook': { useStatusbarHeight: () => 0 },
     '@/components/common/Icon': { Icon: 'Icon' }, '@/components/common/Text': 'Text',
@@ -255,6 +255,30 @@ test('NetEase login waits for auth cookie, saves once and removes the polling We
   await act(async () => tree.unmount())
 })
 
+test('NetEase login exposes manual cookie capture after automatic capture misses the auth cookie', async () => {
+  const f = loginFixture()
+  const ref = React.createRef()
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(f.Component, { ref })) })
+  await act(async () => ref.current.show())
+  f.cookies = { S_INFO: { name: 'S_INFO', value: 'incomplete' } }
+  await f.capture(tree)
+  assert.equal(f.calls.verified.length, 0)
+
+  f.cookies = { MUSIC_U: { name: 'MUSIC_U', value: 'manual-cookie' } }
+  const manualButton = tree.root.findByProps({ accessibilityLabel: '手动获取网易云 Cookie', accessibilityRole: 'button' })
+  await act(async () => manualButton.props.onPress())
+
+  assert.equal(f.calls.verified.length, 1)
+  assert.equal(f.calls.verified[0][0], 'MUSIC_U=manual-cookie')
+  assert.equal(f.calls.verified[0][2].forceRefresh, true)
+  assert.deepEqual(f.calls.saved, ['MUSIC_U=manual-cookie'])
+  assert.equal(f.calls.toasts[0], '登录成功，已自动获取Cookie！')
+  assert.equal(tree.root.findAllByType('WebView').length, 0)
+  assert.equal(f.timers.size, 0)
+  await act(async () => tree.unmount())
+})
+
 test('NetEase login retries quietly and ignores stale validation after closing and reopening', async () => {
   const f = loginFixture()
   const ref = React.createRef()
@@ -303,6 +327,7 @@ test('about page shows release history, author and repository, and expands older
   assert.ok(text().includes('WeiMusic-iOS'))
   assert.ok(!tree.root.findAllByType('Text').some(node => node.props.children === '服务地址'))
   assert.ok(!text().includes('music.api.hoilai.cn'))
+  assert.ok(!text().includes('当前使用的私有项目 WeiMusic-iOS'))
   const latest = tree.root.findByProps({ accessibilityLabel: 'v1.0.16 更新日志', accessibilityRole: 'button' })
   assert.equal(latest.props.accessibilityState.expanded, true)
   const older = () => tree.root.findByProps({ accessibilityLabel: 'v1.0.12 更新日志', accessibilityRole: 'button' })
