@@ -27,7 +27,7 @@ export const AboutContent = () => {
         <View key={label} style={styles.row}><Text color={muted} style={styles.label}>{label}</Text><Text selectable style={styles.value}>{value}</Text></View>
       )}
       <TouchableOpacity accessibilityRole="link" accessibilityLabel="打开薇Music GitHub 仓库" onPress={() => { void openUrl(APP_GITHUB) }} style={styles.row}>
-        <Text color={muted} style={styles.label}>GitHub</Text><Text color="#1682ed" style={styles.value}>hb268039591/WeiMusic-IPA</Text><Icon name="chevron-right" size={16} color="#1682ed" />
+        <Text color={muted} style={styles.label}>GitHub</Text><Text color="#1682ed" style={styles.value}>hb268039591/WeiMusic-iOS</Text><Icon name="chevron-right" size={16} color="#1682ed" />
       </TouchableOpacity>
     </View>
     <View style={styles.logHeading}><Icon name="music_time" size={23} color="#1682ed" /><Text style={styles.logTitle}>更新日志</Text></View>

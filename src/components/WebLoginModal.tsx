@@ -8,8 +8,7 @@ import { Icon } from '@/components/common/Icon';
 import Text from '@/components/common/Text';
 import { toast } from '@/utils/tools';
 import wyApi from '@/utils/musicSdk/wy/user';
-import CookieManager from '@react-native-cookies/cookies';
-import { saveWyCookie } from '@/core/wyCookie';
+import { getWyCookieFromWebKit, saveWyCookie } from '@/core/wyCookie';
 
 
 const LOGIN_URL = 'https://music.163.com/m/login';
@@ -68,16 +67,27 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
     modalRef.current?.setVisible(false);
   }, [stopPolling]);
 
-  const captureCookie = useCallback(async () => {
+  const captureCookie = useCallback(async (manual = false) => {
     const session = sessionRef.current;
     const isCurrent = () => activeRef.current && sessionRef.current === session;
-    if (!isCurrent() || loggedInRef.current || checkingSessionRef.current === session) return;
+    if (!isCurrent() || loggedInRef.current) return;
+    if (checkingSessionRef.current === session) {
+      if (manual) setMessage('正在读取并验证 Cookie，请稍候…');
+      return;
+    }
     checkingSessionRef.current = session;
     try {
-      // Read the WKWebView store, including HttpOnly cookies, even on SPA login pages.
-      const cookies = await CookieManager.get('https://music.163.com', true);
-      if (!isCurrent() || !cookies.MUSIC_U?.value) return;
-      const cookie = Object.values(cookies).map(c => `${c.name}=${c.value}`).join('; ');
+      // Read the WKWebView store without its apex-host domain filter; the
+      // helper keeps only cookies that apply to music.163.com.
+      const { cookies, value: cookie } = await getWyCookieFromWebKit();
+      if (!isCurrent()) return;
+      if (!cookies.MUSIC_U?.value) {
+        if (manual) {
+          setMessage('未读取到网易云登录 Cookie，请确认登录成功后重试');
+          toast('未获取到网易云 Cookie，请确认登录后重试');
+        }
+        return;
+      }
       setMessage('正在验证并保存登录状态…');
       await wyApi.getUid(cookie, 0, { silent: true, forceRefresh: true });
       if (!isCurrent()) return;
@@ -87,7 +97,10 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
       toast('登录成功，已自动获取Cookie！');
       handleClose();
     } catch {
-      if (isCurrent()) setMessage('暂未完成验证，请完成登录或稍后重试；原 Cookie 已保留');
+      if (isCurrent()) {
+        setMessage('Cookie 验证失败，请确认登录状态后重试；原 Cookie 已保留');
+        if (manual) toast('Cookie 获取或验证失败，请稍后重试');
+      }
     } finally {
       if (checkingSessionRef.current === session) checkingSessionRef.current = null;
     }
@@ -174,6 +187,7 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
           key={sessionKey}
           ref={webViewRef}
           source={{ uri: LOGIN_URL }}
+          style={styles.webView}
           onMessage={() => { void captureCookie(); }}
           injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
           injectedJavaScript={injectedJavaScript}
@@ -183,6 +197,20 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
           thirdPartyCookiesEnabled
           userAgent="Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         />}
+        <View style={[styles.footer, { backgroundColor: theme['c-content-background'] }]}>
+          <Text style={styles.footerHint} size={12} color={theme['c-font-label']}>
+            登录完成后如果未自动获取 Cookie，可点击下方按钮手动获取
+          </Text>
+          <TouchableOpacity
+            onPress={() => captureCookie(true)}
+            style={styles.getCookieBtn}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="手动获取网易云 Cookie"
+          >
+            <Text size={16} color="#ffffff">获取 Cookie</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </Modal>
   );
@@ -190,6 +218,22 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
 
 const styles = StyleSheet.create({
   loginHint: { paddingHorizontal: 16, paddingVertical: 10 },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#eee',
+  },
+  footerHint: { marginBottom: 10, lineHeight: 18 },
+  webView: { flex: 1 },
+  getCookieBtn: {
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1677ff',
+  },
   container: {
     flex: 1,
     flexDirection: 'column',

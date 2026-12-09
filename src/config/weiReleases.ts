@@ -1,6 +1,22 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.17",
+    "date": "2026-12-10",
+    "changes": [
+      "修复网易云手机号验证码登录成功后 Cookie 未能自动读取的问题。",
+      "新增手动重新获取并验证 Cookie；验证成功后保存，失败时保留原 Cookie。",
+      "改为从 WKWebView Cookie 存储读取并按网易云域名筛选，兼容带前导点的域名 Cookie。"
+    ]
+  },
+  {
+    "version": "1.0.16",
+    "date": "2026-12-09",
+    "changes": [
+      "修复启动时网易喜欢歌曲请求首次失败后未处理拒绝的问题，避免异常影响应用运行。"
+    ]
+  },
+  {
     "version": "1.0.15",
     "date": "2026-12-09",
     "changes": [
