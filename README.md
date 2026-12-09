@@ -1,5 +1,5 @@
 <h1 align="center">薇Music 移动版</h1>
-
+修复
 薇Music 修改版说明、验证结果和构建方式见 [WEIMUSIC-CHANGES.md](WEIMUSIC-CHANGES.md)。
 项目为基于各位大佬的项目修改，方便自己使用学习，如果其他问题可以提出会尝试修改。
 
