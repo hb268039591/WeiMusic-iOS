@@ -1,12 +1,13 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.0.15",
-  "versionCode": 16,
+  "version": "1.0.16",
+  "versionCode": 17,
   "private": true,
   "scripts": {
     "test:wei-music": "node scripts/test-wei-music.cjs",
     "test:lyric-drag-seek": "node scripts/test-lyric-drag-seek.cjs",
     "test:search-navigation": "node scripts/test-search-navigation.cjs",
+    "test:netease-startup": "node scripts/test-netease-startup.cjs",
     "dev": "react-native run-ios",
     "ios": "react-native run-ios",
     "start": "react-native start",
@@ -27,7 +28,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hb268039591/WeiMusic-IPA.git"
+    "url": "git+https://github.com/hb268039591/WeiMusic-iOS.git"
   },
   "keywords": [
     "music-player",

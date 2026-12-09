@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - ios-adaptation
+      - fix/1.0.16-netease-startup
     tags:
       - 'v*'
   workflow_dispatch:
@@ -49,6 +50,12 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Run focused regression tests
+        run: |
+          npm run test:netease-startup
+          npm run test:lyric-drag-seek
+          npm run test:wei-music
 
       - name: Install CocoaPods dependencies
         shell: bash

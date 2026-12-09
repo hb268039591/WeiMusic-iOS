@@ -1,6 +1,14 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.16",
+    "date": "2026-12-09",
+    "changes": [
+      "修复启动时网易喜欢歌曲请求首次失败后未处理拒绝的问题，避免异常影响应用运行。",
+      "关于页 GitHub 地址更新为当前使用的私有项目 WeiMusic-iOS。"
+    ]
+  },
+  {
     "version": "1.0.15",
     "date": "2026-12-09",
     "changes": [

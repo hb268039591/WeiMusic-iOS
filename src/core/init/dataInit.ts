@@ -50,6 +50,8 @@ export default async (appSetting: LX.AppSetting) => {
         wyUserApi.getLikedSongList(uid, wy_cookie).then((ids: any) => {
           setWyLikedSongs(ids)
           bootLog('Wy like list inited.')
+        }).catch((err: any) => {
+          bootLog(`Wy like list init failed: ${err?.message ?? err}`)
         })
         wyUserApi.getAllSublist().then(artists => {
           setWyFollowedArtists(artists)

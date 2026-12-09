@@ -292,17 +292,18 @@ test('about page shows release history, author and repository, and expands older
     '@/components/common/Text': props => React.createElement('Text', props),
     '@/components/common/Icon': { Icon: props => React.createElement('Icon', props) },
     '@/store/theme/hook': { useTheme: () => ({ 'c-font-label': '#666666', 'c-app-background': '#ffffff', 'c-content-background': '#f5f7fb' }) },
-    '@/config/weiMusic': { APP_NAME: '薇Music', APP_VERSION: '1.0.15', APP_AUTHOR: 'hb268039591', APP_GITHUB: 'https://github.com/hb268039591/WeiMusic-IPA/' },
+    '@/config/weiMusic': { APP_NAME: '薇Music', APP_VERSION: '1.0.16', APP_AUTHOR: 'hb268039591', APP_GITHUB: 'https://github.com/hb268039591/WeiMusic-iOS/' },
     '@/resources/wei-music-icon.png': 1,
   })
   let tree
   await act(async () => { tree = Renderer.create(React.createElement(load('src/screens/Home/Views/Setting/settings/About.tsx').AboutContent)) })
   const text = () => JSON.stringify(tree.toJSON())
   assert.ok(text().includes('hb268039591'))
-  assert.ok(text().includes('1.0.15'))
+  assert.ok(text().includes('1.0.16'))
+  assert.ok(text().includes('WeiMusic-iOS'))
   assert.ok(!tree.root.findAllByType('Text').some(node => node.props.children === '服务地址'))
   assert.ok(!text().includes('music.api.hoilai.cn'))
-  const latest = tree.root.findByProps({ accessibilityLabel: 'v1.0.15 更新日志', accessibilityRole: 'button' })
+  const latest = tree.root.findByProps({ accessibilityLabel: 'v1.0.16 更新日志', accessibilityRole: 'button' })
   assert.equal(latest.props.accessibilityState.expanded, true)
   const older = () => tree.root.findByProps({ accessibilityLabel: 'v1.0.12 更新日志', accessibilityRole: 'button' })
   assert.equal(older().props.accessibilityState.expanded, false)
@@ -310,7 +311,7 @@ test('about page shows release history, author and repository, and expands older
   assert.equal(older().props.accessibilityState.expanded, true)
   assert.ok(text().includes('声词不同步'))
   await act(async () => tree.root.findByProps({ accessibilityLabel: '打开薇Music GitHub 仓库', accessibilityRole: 'link' }).props.onPress())
-  assert.deepEqual(urls, ['https://github.com/hb268039591/WeiMusic-IPA/'])
+  assert.deepEqual(urls, ['https://github.com/hb268039591/WeiMusic-iOS/'])
   await act(async () => tree.unmount())
 })
 
