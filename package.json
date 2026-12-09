@@ -8,6 +8,7 @@
     "test:lyric-drag-seek": "node scripts/test-lyric-drag-seek.cjs",
     "test:search-navigation": "node scripts/test-search-navigation.cjs",
     "test:netease-startup": "node scripts/test-netease-startup.cjs",
+    "test:netease-cookie-retrieval": "node scripts/test-netease-cookie-retrieval.cjs",
     "dev": "react-native run-ios",
     "ios": "react-native run-ios",
     "start": "react-native start",

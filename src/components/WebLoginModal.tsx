@@ -8,8 +8,7 @@ import { Icon } from '@/components/common/Icon';
 import Text from '@/components/common/Text';
 import { toast } from '@/utils/tools';
 import wyApi from '@/utils/musicSdk/wy/user';
-import CookieManager from '@react-native-cookies/cookies';
-import { saveWyCookie } from '@/core/wyCookie';
+import { getWyCookieFromWebKit, saveWyCookie } from '@/core/wyCookie';
 
 
 const LOGIN_URL = 'https://music.163.com/m/login';
@@ -78,8 +77,9 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
     }
     checkingSessionRef.current = session;
     try {
-      // Read the WKWebView store, including HttpOnly cookies, even on SPA login pages.
-      const cookies = await CookieManager.get('https://music.163.com', true);
+      // Read the WKWebView store without its apex-host domain filter; the
+      // helper keeps only cookies that apply to music.163.com.
+      const { cookies, value: cookie } = await getWyCookieFromWebKit();
       if (!isCurrent()) return;
       if (!cookies.MUSIC_U?.value) {
         if (manual) {
@@ -88,7 +88,6 @@ export default forwardRef<WebLoginModalType, {}>((props, ref) => {
         }
         return;
       }
-      const cookie = Object.values(cookies).map(c => `${c.name}=${c.value}`).join('; ');
       setMessage('正在验证并保存登录状态…');
       await wyApi.getUid(cookie, 0, { silent: true, forceRefresh: true });
       if (!isCurrent()) return;

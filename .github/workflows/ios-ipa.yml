@@ -54,6 +54,7 @@ jobs:
       - name: Run focused regression tests
         run: |
           npm run test:netease-startup
+          npm run test:netease-cookie-retrieval
           npm run test:lyric-drag-seek
           npm run test:wei-music
 
