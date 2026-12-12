@@ -1,6 +1,14 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.18",
+    "date": "2026-12-12",
+    "changes": [
+      "将主题设置并入基本设置，并将源与平台设置并入播放设置，保留原有功能并按需折叠。",
+      "隐藏启动后自动播放、我的列表新 UI、我的列表子菜单、横屏模式、首页横向滚动和侧栏弹出方向设置，原有配置值保持不变。"
+    ]
+  },
+  {
     "version": "1.0.17",
     "date": "2026-12-10",
     "changes": [
