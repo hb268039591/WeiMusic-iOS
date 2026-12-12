@@ -51,6 +51,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Install regression test renderer
+        run: npm install --no-save --package-lock=false react-test-renderer@18.2.0
+
       - name: Run focused regression tests
         run: |
           npm run test:netease-startup
@@ -58,6 +61,7 @@ jobs:
           npm run test:lyric-drag-seek
           npm run test:wei-music
           npm run test:search-navigation
+          npm run test:setting-merge
 
       - name: Install CocoaPods dependencies
         shell: bash
@@ -149,7 +153,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           IPA_NAME="WeiMusic-v${PACKAGE_VERSION}-ios-unsigned.ipa"
-          NOTES="修复网易云手机号验证码登录成功后 Cookie 未能自动读取的问题。新增手动重新获取并验证 Cookie；验证成功后保存，失败时保留原 Cookie。版本 ${PACKAGE_VERSION}，构建号 ${PACKAGE_VERSION_CODE}。"
+          NOTES="将主题设置并入基本设置，将源与平台设置并入播放设置，保留原有功能并支持折叠。隐藏启动自动播放、我的列表新 UI、我的列表子菜单、横屏模式、首页横向滚动和侧栏弹出方向六项设置入口，保留已保存配置。版本 ${PACKAGE_VERSION}，构建号 ${PACKAGE_VERSION_CODE}。IPA 为未签名版本，安装前需要自行签名。"
           gh release create "v${PACKAGE_VERSION}" "build/${IPA_NAME}" \
             --title "薇Music v${PACKAGE_VERSION}" --notes "$NOTES" --prerelease=false \
             || {
