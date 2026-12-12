@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import Section from '../components/Section'
+import SubTitle from '../components/SubTitle'
 import { useI18n } from '@/lang/i18n'
 import WyCookie from './Basic/WyCookie'
 import TxCookie from './Basic/TxCookie'
@@ -18,7 +18,7 @@ export default memo(() => {
   const theme = useTheme()
 
   return (
-    <Section title={t('setting_platform')} sectionId="setting_platform">
+    <SubTitle title={t('setting_platform')} collapsible>
       <Text size={12} color={theme['c-font-label']} style={{ marginBottom: 14, lineHeight: 18 }}>按需展开设置。登录完成后会自动保存，Cookie 默认隐藏。</Text>
       <Source />
       <SourceTest />
@@ -38,6 +38,6 @@ export default memo(() => {
         <SourceName compact />
         <SerpApiKey compact />
       </SettingGroup>
-    </Section>
+    </SubTitle>
   )
 })
