@@ -7,7 +7,7 @@ import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import { scaleSizeH } from '@/utils/pixelRatio'
-import { SETTING_SCREENS, type SettingScreenIds } from '../Main'
+import { normalizeSettingScreenId, SETTING_SCREENS, type SettingScreenIds } from '../Main'
 import { useI18n } from '@/lang'
 
 type FlatListType = FlatListProps<SettingScreenIds>
@@ -66,7 +66,7 @@ const ListItem = memo(
 
 export default ({ onChangeId }: { onChangeId: (id: SettingScreenIds) => void }) => {
   const flatListRef = useRef<FlatList>(null)
-  const [activeId, setActiveId] = useState(global.lx.settingActiveId)
+  const [activeId, setActiveId] = useState(() => normalizeSettingScreenId(global.lx.settingActiveId))
 
   const handleChangeId = (id: SettingScreenIds) => {
     onChangeId(id)
