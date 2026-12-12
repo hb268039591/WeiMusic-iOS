@@ -9,7 +9,7 @@ const React = rendererRequire('react')
 const Renderer = require(rendererId)
 const { act } = Renderer
 const root = path.resolve(__dirname, '..')
-const ts = require(path.join(root, 'node_modules/typescript'))
+const ts = require('typescript')
 
 function loadModules(mocks = {}, runtime = {}, frames = [], globals = {}) {
   const cache = new Map()
@@ -69,7 +69,7 @@ test('settings groups start collapsed, toggle independently and reset on re-entr
 
 test('source, source test and platform controls share one settings group', async () => {
   const load = loadModules({
-    '../components/Section': props => React.createElement('Section', props),
+    '../components/SubTitle': props => React.createElement('SubTitle', props),
     '../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
     '../../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
     '@/components/common/Text': 'Text', '@/store/theme/hook': { useTheme: () => ({}) },
@@ -171,7 +171,13 @@ function loginFixture() {
     '@/utils/tools': { toast: text => calls.toasts.push(text) },
     '@/utils/musicSdk/wy/user': { getUid: async (...args) => { calls.verified.push(args); return fixture.verify() } },
     '@react-native-cookies/cookies': { get: async () => fixture.cookies },
-    '@/core/wyCookie': { saveWyCookie: async (cookie, isCurrent) => { if (isCurrent()) calls.saved.push(cookie) } },
+    '@/core/wyCookie': {
+      getWyCookieFromWebKit: async () => ({
+        cookies: fixture.cookies,
+        value: Object.values(fixture.cookies).map(cookie => `${cookie.name}=${cookie.value}`).join('; '),
+      }),
+      saveWyCookie: async (cookie, isCurrent) => { if (isCurrent()) calls.saved.push(cookie) },
+    },
   }, {}, [], {
     setInterval: fn => { const key = {}; timers.set(key, fn); return key },
     clearInterval: key => timers.delete(key),
@@ -310,25 +316,26 @@ test('NetEase login retries quietly and ignores stale validation after closing a
 
 test('about page shows release history, author and repository, and expands older releases', async () => {
   const urls = []
+  const version = require('../package.json').version
   const load = loadModules({
     'react-native': { Image: 'Image', Modal: 'Modal', SafeAreaView: 'SafeAreaView', ScrollView: 'ScrollView', View: 'View', TouchableOpacity: 'TouchableOpacity' },
     '@/utils/tools': { createStyle: styles => styles, openUrl: url => { urls.push(url) } },
     '@/components/common/Text': props => React.createElement('Text', props),
     '@/components/common/Icon': { Icon: props => React.createElement('Icon', props) },
     '@/store/theme/hook': { useTheme: () => ({ 'c-font-label': '#666666', 'c-app-background': '#ffffff', 'c-content-background': '#f5f7fb' }) },
-    '@/config/weiMusic': { APP_NAME: '薇Music', APP_VERSION: '1.0.17', APP_AUTHOR: 'hb268039591', APP_GITHUB: 'https://github.com/hb268039591/WeiMusic-iOS/' },
+    '@/config/weiMusic': { APP_NAME: '薇Music', APP_VERSION: version, APP_AUTHOR: 'hb268039591', APP_GITHUB: 'https://github.com/hb268039591/WeiMusic-iOS/' },
     '@/resources/wei-music-icon.png': 1,
   })
   let tree
   await act(async () => { tree = Renderer.create(React.createElement(load('src/screens/Home/Views/Setting/settings/About.tsx').AboutContent)) })
   const text = () => JSON.stringify(tree.toJSON())
   assert.ok(text().includes('hb268039591'))
-  assert.ok(text().includes('1.0.16'))
+  assert.ok(text().includes(version))
   assert.ok(text().includes('WeiMusic-iOS'))
   assert.ok(!tree.root.findAllByType('Text').some(node => node.props.children === '服务地址'))
   assert.ok(!text().includes('music.api.hoilai.cn'))
   assert.ok(!text().includes('当前使用的私有项目 WeiMusic-iOS'))
-  const latest = tree.root.findByProps({ accessibilityLabel: 'v1.0.17 更新日志', accessibilityRole: 'button' })
+  const latest = tree.root.findByProps({ accessibilityLabel: `v${version} 更新日志`, accessibilityRole: 'button' })
   assert.equal(latest.props.accessibilityState.expanded, true)
   const older = () => tree.root.findByProps({ accessibilityLabel: 'v1.0.12 更新日志', accessibilityRole: 'button' })
   assert.equal(older().props.accessibilityState.expanded, false)
