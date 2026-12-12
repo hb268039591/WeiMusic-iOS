@@ -19,6 +19,7 @@ import IsEnableFailureStrategy from './IsEnableFailureStrategy'
 import FailureStrategy from './FailureStrategy'
 import IsAutoPlayOnReturn from './IsAutoPlayOnReturn'
 import { useI18n } from '@/lang'
+import PlatformScreen from '../PlatformScreen'
 
 export default memo(() => {
   const t = useI18n()
@@ -41,6 +42,7 @@ export default memo(() => {
       <IsEnableFailureStrategy />
       <FailureStrategy />
       <PlayHighQuality />
+      <PlatformScreen />
     </Section>
   )
 })

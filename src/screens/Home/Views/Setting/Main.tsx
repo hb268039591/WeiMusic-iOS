@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 
 import Basic from './settings/Basic'
 import Player from './settings/Player'
@@ -9,13 +9,9 @@ import Sync from './settings/Sync'
 import Backup from './settings/Backup'
 import Other from './settings/Other'
 import About from './settings/About'
-import ThemeScreen from './settings/ThemeScreen'
-import PlatformScreen from './settings/PlatformScreen'
 
 export const SETTING_SCREENS = [
   'basic',
-  'theme',
-  'platform',
   'player',
   'search',
   'list',
@@ -28,12 +24,19 @@ export const SETTING_SCREENS = [
 
 export type SettingScreenIds = (typeof SETTING_SCREENS)[number]
 
+export const normalizeSettingScreenId = (id: unknown): SettingScreenIds =>
+  SETTING_SCREENS.includes(id as SettingScreenIds) ? (id as SettingScreenIds) : 'basic'
+
 export interface MainType {
   setActiveId: (id: SettingScreenIds) => void
 }
 
 const Main = forwardRef<MainType, {}>((props, ref) => {
-  const [id, setId] = useState(global.lx.settingActiveId)
+  const [id, setId] = useState(() => normalizeSettingScreenId(global.lx.settingActiveId))
+
+  useEffect(() => {
+    global.lx.settingActiveId = id
+  }, [id])
 
   useImperativeHandle(ref, () => ({
     setActiveId(id) {
@@ -47,10 +50,6 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
 
   const component = useMemo(() => {
     switch (id) {
-      case 'theme':
-        return <ThemeScreen />
-      case 'platform':
-        return <PlatformScreen />
       case 'player':
         return <Player />
       case 'search':

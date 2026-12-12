@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import Section from '../components/Section'
+import SubTitle from '../components/SubTitle'
 import { useI18n } from '@/lang/i18n'
 import Theme from './Theme/Theme'
 import ThemeMode from './Theme/ThemeMode'
@@ -18,7 +18,7 @@ export default memo(() => {
   const t = useI18n()
 
   return (
-    <Section title={t('setting_theme')} sectionId="setting_theme">
+    <SubTitle title={t('setting_theme')} collapsible>
       <Theme />
       <ThemeMode />
       <IsDynamicBg />
@@ -31,6 +31,6 @@ export default memo(() => {
       <SectionOpacity />
       <SubContainerOpacity />
       <IsFontShadow />
-    </Section>
+    </SubTitle>
   )
 })

@@ -1,7 +1,7 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.0.17",
-  "versionCode": 18,
+  "version": "1.0.18",
+  "versionCode": 19,
   "private": true,
   "scripts": {
     "test:wei-music": "node scripts/test-wei-music.cjs",
@@ -9,6 +9,7 @@
     "test:search-navigation": "node scripts/test-search-navigation.cjs",
     "test:netease-startup": "node scripts/test-netease-startup.cjs",
     "test:netease-cookie-retrieval": "node scripts/test-netease-cookie-retrieval.cjs",
+    "test:setting-merge": "node scripts/test-setting-merge.cjs",
     "dev": "react-native run-ios",
     "ios": "react-native run-ios",
     "start": "react-native start",
