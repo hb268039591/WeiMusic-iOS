@@ -3,6 +3,7 @@ import { sizeFormate, formatPlayTime } from '../../index'
 import { eapiRequest } from './utils/index'
 import settingState from '@/store/setting/state'
 import musicDetailApi from './musicDetail'
+import { eapi } from './utils/crypto'
 
 const NETEASE_SONG_ID_RXP = /(?:https?:\/\/)?(?:y\.)?music\.163\.com\/(?:m\/)?song\?id=(\d+)/i
 
@@ -47,14 +48,22 @@ export default {
   allPage: 1,
 
   musicSearch(str, page, limit) {
-    const searchRequest = eapiRequest('/api/search/song/list/page', {
-        keyword: str,
-        needCorrect: '1',
-        channel: 'typing',
+    // Keep this request local: shared eapiRequest is used by other platform features.
+    const searchRequest = httpFetch('https://interface.music.163.com/eapi/cloudsearch/pc', {
+      method: 'post',
+      headers: {
+        'User-Agent': 'Mozilla/5.0',
+        origin: 'https://music.163.com',
+        referer: 'https://music.163.com/',
+      },
+      timeout: 15000,
+      form: eapi('/api/cloudsearch/pc', {
+        s: str,
+        type: 1,
         offset: limit * (page - 1),
-        scene: 'normal',
-        total: page == 1,
+        total: page === 1,
         limit,
+      }),
     })
     return searchRequest.promise.then(({ body }) => body)
   },
@@ -84,111 +93,106 @@ export default {
   },
 
   getSinger(singers) {
-    return singers.map((singer) => singer.name).join('、')
+    return (Array.isArray(singers) ? singers : []).map((singer) => singer.name).join('、')
   },
 
   handleResult(rawList) {
-    if (!rawList) return [];
+    if (!Array.isArray(rawList)) return [];
 
-    return rawList.map(item => {
-      // console.log('[网易云原始数据]', JSON.stringify(item, null, 2))
-      item = item.baseInfo.simpleSongData
+    return rawList.map(item => item?.baseInfo?.simpleSongData ?? item)
+      .filter(item => item?.id != null && typeof item.name === 'string')
+      .map(item => {
+        // Both legacy resource wrappers and cloudsearch song objects are accepted.
 
-      const types = [];
-      const _types = {};
-      let size;
+        const types = [];
+        const _types = {};
+        let size;
 
-      if (item.hr) {
-        size = sizeFormate(item.hr.size);
-        types.push({ type: 'hires', size });
-        _types.hires = { size };
-      }
-      if (item.sq) {
-        size = sizeFormate(item.sq.size);
-        types.push({ type: 'flac', size });
-        _types.flac = { size };
-      }
-      if (item.h) {
-        size = sizeFormate(item.h.size);
-        types.push({ type: '320k', size });
-        _types['320k'] = { size };
-      }
-      if (item.m && !_types['128k']) {
-        size = sizeFormate(item.m.size);
-        types.push({ type: '128k', size });
-        _types['128k'] = { size };
-      }
-      if (item.l && !_types['128k']) {
-        size = sizeFormate(item.l.size);
-        types.push({ type: '128k', size });
-        _types['128k'] = { size };
-      }
-      types.reverse();
+        if (item.hr) {
+          size = sizeFormate(item.hr.size);
+          types.push({ type: 'hires', size });
+          _types.hires = { size };
+        }
+        if (item.sq) {
+          size = sizeFormate(item.sq.size);
+          types.push({ type: 'flac', size });
+          _types.flac = { size };
+        }
+        if (item.h) {
+          size = sizeFormate(item.h.size);
+          types.push({ type: '320k', size });
+          _types['320k'] = { size };
+        }
+        if (item.m && !_types['128k']) {
+          size = sizeFormate(item.m.size);
+          types.push({ type: '128k', size });
+          _types['128k'] = { size };
+        }
+        if (item.l && !_types['128k']) {
+          size = sizeFormate(item.l.size);
+          types.push({ type: '128k', size });
+          _types['128k'] = { size };
+        }
+        types.reverse();
 
-      return {
-        singer: this.getSinger(item.ar),
-        artists: item.ar,
-        name: item.name,
-        fee: item.fee,
-        alias: item.alia && item.alia.length ? item.alia[0] : '',
-        albumName: item.al.name,
-        albumId: item.al.id,
-        source: 'wy',
-        interval: formatPlayTime(item.dt / 1000),
-        songmid: item.id,
-        img: item.al.picUrl,
-        lrc: null,
-        types,
-        _types,
-        typeUrl: {},
-        meta: {
-          songId: item.id,
-          albumName: item.al.name,
-          albumId: item.al.id,
-          picUrl: item.al.picUrl,
-          qualitys: types,
-          _qualitys: _types,
+        return {
+          singer: this.getSinger(item.ar ?? item.artists),
+          artists: item.ar ?? item.artists ?? [],
+          name: item.name,
           fee: item.fee,
-          originCoverType: item.originCoverType,
-          noCopyrightRcmd: item.noCopyrightRcmd,
-          mv: item.mv,
-        },
-      }
-    })
+          alias: item.alia && item.alia.length ? item.alia[0] : '',
+          albumName: (item.al ?? item.album)?.name ?? '',
+          albumId: (item.al ?? item.album)?.id ?? '',
+          source: 'wy',
+          interval: formatPlayTime((item.dt ?? item.duration ?? 0) / 1000),
+          songmid: item.id,
+          img: (item.al ?? item.album)?.picUrl ?? '',
+          lrc: null,
+          types,
+          _types,
+          typeUrl: {},
+          meta: {
+            songId: item.id,
+            albumName: (item.al ?? item.album)?.name ?? '',
+            albumId: (item.al ?? item.album)?.id ?? '',
+            picUrl: (item.al ?? item.album)?.picUrl ?? '',
+            qualitys: types,
+            _qualitys: _types,
+            fee: item.fee,
+            originCoverType: item.originCoverType,
+            noCopyrightRcmd: item.noCopyrightRcmd,
+            mv: item.mv,
+          },
+        }
+      })
   },
 
-  search(str, page = 1, limit, retryNum = 0, options = {}) {
-    if (++retryNum > 3) return Promise.reject(new Error('try max num'))
+  async search(str, page = 1, limit = this.limit, retryNum = 0, options = {}) {
     if (limit == null) limit = this.limit
-    return this.musicSearch(str, page, limit).then(async(result) => {
-      if (!result || result.code !== 200) {
-        console.log('retry search:', retryNum)
-        return this.search(str, page, limit, retryNum, options)
+    let lastError
+    for (let attempt = retryNum; attempt < 3; attempt++) {
+      try {
+        const result = await this.musicSearch(str, page, limit)
+        if (!result || result.code !== 200) throw new Error('NetEase song search failed')
+        const data = result.result ?? result.data
+        const songs = data?.songs ?? data?.resources
+        // A successful empty result is valid; a missing payload should be retried.
+        if (!data || (songs != null && !Array.isArray(songs))) throw new Error('Invalid NetEase search response')
+        let list = this.handleResult(songs ?? [])
+        if (page === 1 && options.enableSerpApi) {
+          const serpList = await this.searchBySerpApi(str)
+          if (serpList.length) list = uniqueListBySongId([...serpList, ...list])
+        }
+        this.total = Math.max(Number(data.songCount ?? data.totalCount) || 0, list.length)
+        this.page = page
+        this.allPage = this.total ? Math.ceil(this.total / limit) : 0
+        return { list, allPage: this.allPage, limit, total: this.total, source: 'wy' }
+      } catch (error) {
+        lastError = error
       }
-      let list = this.handleResult(result.data.resources || [])
-      if (!list) return this.search(str, page, limit, retryNum, options)
-      if (page === 1 && options.enableSerpApi) {
-        const serpList = await this.searchBySerpApi(str)
-        if (serpList.length) list = uniqueListBySongId([...serpList, ...list])
-      }
-
-      this.total = Math.max(result.data.totalCount || 0, list.length)
-      this.page = page
-      this.allPage = this.total ? Math.ceil(this.total / this.limit) : 0
-
-      return {
-        list,
-        allPage: this.allPage,
-        limit: this.limit,
-        total: this.total,
-        source: 'wy',
-      }
-    }).catch(err => {
-      console.log('搜索错误，准备重试:', err.message, '次数:', retryNum);
-      return this.search(str, page, limit, retryNum, options)
-    });
+    }
+    throw lastError ?? new Error('try max num')
   },
-
 
   searchSinger(str, page = 1, limit = 20, retryNum = 0) {
     if (++retryNum > 3) return Promise.reject(new Error('try max num'))
