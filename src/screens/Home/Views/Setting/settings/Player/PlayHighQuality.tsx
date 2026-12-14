@@ -37,7 +37,7 @@ export default memo(() => {
   }, [])
 
   return (
-    <SubTitle title={t('setting_play_play_quality')}>
+    <SubTitle title={t('setting_play_play_quality')} collapsible>
       <View style={styles.list}>
         {playQualityList.map((q) => (
           <Item name={t(q)} id={q} key={q} />
