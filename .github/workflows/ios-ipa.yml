@@ -62,6 +62,7 @@ jobs:
           npm run test:wei-music
           npm run test:search-navigation
           npm run test:setting-merge
+          npm run test:netease-search
 
       - name: Install CocoaPods dependencies
         shell: bash
@@ -153,7 +154,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           IPA_NAME="WeiMusic-v${PACKAGE_VERSION}-ios-unsigned.ipa"
-          NOTES="将主题设置并入基本设置，将源与平台设置并入播放设置，保留原有功能并支持折叠。隐藏启动自动播放、我的列表新 UI、我的列表子菜单、横屏模式、首页横向滚动和侧栏弹出方向六项设置入口，保留已保存配置。版本 ${PACKAGE_VERSION}，构建号 ${PACKAGE_VERSION_CODE}。IPA 为未签名版本，安装前需要自行签名。"
+          NOTES="修复网易云歌曲搜索接口失败，兼容新旧歌曲结果结构并限制失败重试次数。基本、主题与播放设置按功能细分为独立折叠分组，默认收起。版本 ${PACKAGE_VERSION}，构建号 ${PACKAGE_VERSION_CODE}。IPA 为未签名版本，安装前需要自行签名。"
           gh release create "v${PACKAGE_VERSION}" "build/${IPA_NAME}" \
             --title "薇Music v${PACKAGE_VERSION}" --notes "$NOTES" --prerelease=false \
             || {
