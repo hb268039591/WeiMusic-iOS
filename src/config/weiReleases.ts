@@ -1,6 +1,14 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.19",
+    "date": "2026-12-15",
+    "changes": [
+      "修复网易云歌曲搜索接口失败，兼容新旧歌曲结果结构并限制失败重试次数。",
+      "基本、主题与播放设置按功能细分为独立折叠分组，默认收起。"
+    ]
+  },
+  {
     "version": "1.0.18",
     "date": "2026-12-12",
     "changes": [
