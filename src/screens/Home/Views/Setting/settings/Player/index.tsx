@@ -1,6 +1,7 @@
 import { memo } from 'react'
 
 import Section from '../../components/Section'
+import SettingGroup from '../../components/SettingGroup'
 import IsSavePlayTime from './IsSavePlayTime'
 import IsSwipeToShowPlaylist from './IsSwipeToShowPlaylist'
 import PlayHighQuality from './PlayHighQuality'
@@ -26,21 +27,27 @@ export default memo(() => {
 
   return (
     <Section title={t('setting_player')} sectionId="setting_player">
-      <IsSavePlayTime />
-      <IsAutoPlayOnReturn />
-      <IsSwipeToShowPlaylist />
-      <IsAutoCleanPlayedList />
-      <IsHandleAudioFocus />
-      <IsEnableAudioPreload />
-      <IsShowBluetoothLyric />
-      <IsShowLyricTranslation />
-      <IsShowLyricRoma />
-      <IsS2T />
+      <SettingGroup title="播放行为" description="进度记忆、播放列表与音频控制">
+        <IsSavePlayTime />
+        <IsAutoPlayOnReturn />
+        <IsSwipeToShowPlaylist />
+        <IsAutoCleanPlayedList />
+        <IsHandleAudioFocus />
+        <IsEnableAudioPreload />
+      </SettingGroup>
+      <SettingGroup title="歌词显示" description="蓝牙歌词、翻译、罗马音与繁体转换">
+        <IsShowBluetoothLyric />
+        <IsShowLyricTranslation />
+        <IsShowLyricRoma />
+        <IsS2T />
+      </SettingGroup>
       <ClearCache />
-      <IsEnableAutoToggleSource />
-      <ToggleSourceMaxRetry />
-      <IsEnableFailureStrategy />
-      <FailureStrategy />
+      <SettingGroup title="自动换源与失败重试" description="换源开关、尝试次数与失败策略">
+        <IsEnableAutoToggleSource />
+        <ToggleSourceMaxRetry />
+        <IsEnableFailureStrategy />
+        <FailureStrategy />
+      </SettingGroup>
       <PlayHighQuality />
       <PlatformScreen />
     </Section>

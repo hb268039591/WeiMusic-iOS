@@ -74,7 +74,7 @@ export default memo(() => {
   }, [])
 
   return (
-    <SubTitle title={t('setting__other_resource_cache')}>
+    <SubTitle title={t('setting__other_resource_cache')} collapsible>
       <View style={styles.cacheSize}>
         <Text>
           {cacheSize == null

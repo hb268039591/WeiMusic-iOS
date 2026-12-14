@@ -66,7 +66,7 @@ export default memo(() => {
 
   return (
     <>
-      <SubTitle title={'自定义背景'}>
+      <SubTitle title={'自定义背景'} collapsible>
         {customBgPath ? <Text style={styles.path} numberOfLines={2}>当前: {customBgPath}</Text> : null}
         <View style={styles.btns}>
           <Button onPress={handleSelectPath}>{'选择图片'}</Button>

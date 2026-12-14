@@ -35,7 +35,7 @@ export default memo(() => {
   const t = useI18n()
 
   return (
-    <SubTitle title={t('setting_basic_lang')}>
+    <SubTitle title={t('setting_basic_lang')} collapsible>
       <View style={styles.list}>
         {langList.map(({ locale, name }) => (
           <Item name={name} id={locale} key={locale} />

@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import SubTitle from '../components/SubTitle'
+import SettingGroup from '../components/SettingGroup'
 import { useI18n } from '@/lang/i18n'
 import Theme from './Theme/Theme'
 import ThemeMode from './Theme/ThemeMode'
@@ -20,17 +21,19 @@ export default memo(() => {
   return (
     <SubTitle title={t('setting_theme')} collapsible>
       <Theme />
-      <ThemeMode />
-      <IsDynamicBg />
-      <IsSidebarDynamicBg />
-      <IsMylistDynamicBg />
-      <IsLandscapeStretch />
+      <SettingGroup title="显示与动态背景" description="亮暗模式、背景跟随与文字显示">
+        <ThemeMode />
+        <IsDynamicBg />
+        <IsSidebarDynamicBg />
+        <IsMylistDynamicBg />
+        <IsLandscapeStretch />
+        <IsFontShadow />
+      </SettingGroup>
       <CustomBg />
       <PicOpacity />
       <Blur />
       <SectionOpacity />
       <SubContainerOpacity />
-      <IsFontShadow />
     </SubTitle>
   )
 })
