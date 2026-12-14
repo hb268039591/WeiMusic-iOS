@@ -1,7 +1,7 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.0.18",
-  "versionCode": 19,
+  "version": "1.0.19",
+  "versionCode": 20,
   "private": true,
   "scripts": {
     "test:wei-music": "node scripts/test-wei-music.cjs",
@@ -22,7 +22,8 @@
     "build-test": "react-native bundle --platform ios --dev true --entry-file index.js --bundle-output ios/main.jsbundle --assets-dest ios",
     "clear:full": "git clean -fdx",
     "build:theme": "node src/theme/themes/createThemes.js",
-    "publish": "node publish"
+    "publish": "node publish",
+    "test:netease-search": "node scripts/test-netease-search.cjs"
   },
   "engines": {
     "node": ">= 18",
