@@ -26,14 +26,14 @@ test('requested controls are hidden from Basic without removing their implementa
   }
 })
 
-test('release metadata consistently identifies v1.0.18 build 19', () => {
+test('release metadata consistently identifies v1.0.19 build 20', () => {
   const pkg = JSON.parse(read('package.json'))
   const lock = JSON.parse(read('package-lock.json'))
   const xcode = read('ios/LxMusicMobile.xcodeproj/project.pbxproj')
-  assert.equal(pkg.version, '1.0.18')
-  assert.equal(pkg.versionCode, 19)
+  assert.equal(pkg.version, '1.0.19')
+  assert.equal(pkg.versionCode, 20)
   assert.equal(lock.version, pkg.version)
   assert.equal(lock.packages[''].version, pkg.version)
-  assert.equal((xcode.match(/MARKETING_VERSION = 1\.0\.18;/g) || []).length, 2)
-  assert.equal((xcode.match(/CURRENT_PROJECT_VERSION = 19;/g) || []).length, 2)
+  assert.equal((xcode.match(/MARKETING_VERSION = 1\.0\.19;/g) || []).length, 2)
+  assert.equal((xcode.match(/CURRENT_PROJECT_VERSION = 20;/g) || []).length, 2)
 })
