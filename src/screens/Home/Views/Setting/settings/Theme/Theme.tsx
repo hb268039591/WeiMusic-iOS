@@ -131,7 +131,7 @@ export default memo(() => {
   }, [])
 
   return (
-    <SubTitle title={t('setting_basic_theme')}>
+    <SubTitle title={t('setting_basic_theme')} collapsible>
       <View style={styles.list}>
         {themeInfo.themes.map(({ id, config }) => {
           return (

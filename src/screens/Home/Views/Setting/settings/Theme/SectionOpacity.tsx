@@ -35,7 +35,7 @@ export default memo(() => {
   );
 
   return (
-    <SubTitle title={'设置背景不透明度'}>
+    <SubTitle title={'设置背景不透明度'} collapsible>
       <View style={styles.content}>
         <Text style={{ color: theme['c-primary-font'] }}>
           {isSliding ? sliderValue : sectionOpacity}

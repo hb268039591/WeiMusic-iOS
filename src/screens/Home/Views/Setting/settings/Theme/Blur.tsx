@@ -36,7 +36,7 @@ export default memo(() => {
   )
 
   return (
-    <SubTitle title={'背景模糊度'}>
+    <SubTitle title={'背景模糊度'} collapsible>
       <View style={styles.content}>
         <Text style={{ color: theme['c-primary-font'] }}>
           {isSliding ? sliderSize : blur}
