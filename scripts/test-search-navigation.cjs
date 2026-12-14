@@ -69,7 +69,7 @@ test('settings groups start collapsed, toggle independently and reset on re-entr
 
 test('source, source test and platform controls share one settings group', async () => {
   const load = loadModules({
-    '../components/Section': props => React.createElement('Section', props),
+    '../components/SubTitle': props => React.createElement('SubTitle', props),
     '../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
     '../../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
     '@/components/common/Text': 'Text', '@/store/theme/hook': { useTheme: () => ({}) },
@@ -171,7 +171,13 @@ function loginFixture() {
     '@/utils/tools': { toast: text => calls.toasts.push(text) },
     '@/utils/musicSdk/wy/user': { getUid: async (...args) => { calls.verified.push(args); return fixture.verify() } },
     '@react-native-cookies/cookies': { get: async () => fixture.cookies },
-    '@/core/wyCookie': { saveWyCookie: async (cookie, isCurrent) => { if (isCurrent()) calls.saved.push(cookie) } },
+    '@/core/wyCookie': {
+      getWyCookieFromWebKit: async () => ({
+        cookies: fixture.cookies,
+        value: Object.values(fixture.cookies).map(cookie => `${cookie.name}=${cookie.value}`).join('; '),
+      }),
+      saveWyCookie: async (cookie, isCurrent) => { if (isCurrent()) calls.saved.push(cookie) },
+    },
   }, {}, [], {
     setInterval: fn => { const key = {}; timers.set(key, fn); return key },
     clearInterval: key => timers.delete(key),
