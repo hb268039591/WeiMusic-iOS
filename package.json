@@ -1,7 +1,7 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.0.21",
-  "versionCode": 22,
+  "version": "1.0.22",
+  "versionCode": 23,
   "private": true,
   "scripts": {
     "test:wei-music": "node scripts/test-wei-music.cjs",
