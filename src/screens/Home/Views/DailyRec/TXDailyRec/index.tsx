@@ -1,60 +1,18 @@
 import { memo, useRef, useState, useCallback, useEffect, useMemo } from 'react'
-import { TouchableOpacity, View, BackHandler, StyleSheet, PanResponder } from 'react-native'
-import Text from '@/components/common/Text'
-import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import { View, BackHandler, StyleSheet, PanResponder } from 'react-native'
 import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import RecSongs from './RecSongs'
 import RecPlaylists from './RecPlaylists'
-import { BorderWidths } from '@/theme'
 import SonglistDetail from '../../../../SonglistDetail'
 import { type ListInfoItem } from '@/store/songlist/state'
 import commonState from '@/store/common/state'
-import { COMPONENT_IDS, NAV_MENUS, getEffectiveFlatOrder } from '@/config/constant'
+import { NAV_MENUS, getEffectiveFlatOrder } from '@/config/constant'
 import { useSettingValue } from '@/store/setting/hook'
 import { useNavActiveId } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
 import { subscribeRecommendationReset } from '@/core/homeNavigation'
 
-type TabType = 'home' | 'radar' | 'songlist' | 'newsong'
-
-const TABS: { id: TabType; label: string }[] = [
-  { id: 'home', label: '主页推荐' },
-  { id: 'radar', label: '雷达推荐' },
-  { id: 'songlist', label: '推荐歌单' },
-  { id: 'newsong', label: '推荐新歌' },
-]
-
-const Tabs = ({
-  activeTab,
-  onTabChange,
-}: {
-  activeTab: TabType
-  onTabChange: (tab: TabType) => void
-}) => {
-  const theme = useTheme()
-  return (
-    <View style={styles.tabsContainer}>
-      {TABS.map((tab) => (
-        <TouchableOpacity
-          key={tab.id}
-          style={styles.tab}
-          onPress={() => onTabChange(tab.id)}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { borderBottomColor: activeTab === tab.id ? theme['c-primary-font-active'] : 'transparent' },
-            ]}
-            color={activeTab === tab.id ? theme['c-primary-font'] : theme['c-font']}
-          >
-            {tab.label}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  )
-}
+import Tabs, { RECOMMENDATION_TABS as TABS, type RecommendationTab as TabType } from './RecommendationTabs'
 
 export default memo(() => {
   const [activeTab, setActiveTab] = useState<TabType>('home')
@@ -62,7 +20,6 @@ export default memo(() => {
   const [selectedPlaylist, setSelectedPlaylist] = useState<ListInfoItem | null>(null)
   const selectedPlaylistRef = useRef(selectedPlaylist)
   selectedPlaylistRef.current = selectedPlaylist
-  const theme = useTheme()
   const isHomePageScrollEnabled = useSettingValue('common.homePageScroll')
   useEffect(() => subscribeRecommendationReset(() => {
     setSelectedPlaylist(null)
@@ -143,20 +100,6 @@ export default memo(() => {
     return () => subscription.remove()
   }, [])
 
-  const renderTabContent = () => {
-    switch (activeTab) {
-      case 'home':
-        return <RecSongs type="home" onOpenDetail={handleOpenDetail} />
-      case 'radar':
-        return <RecSongs type="radar" />
-      case 'songlist':
-        return <RecPlaylists onOpenDetail={handleOpenDetail} />
-      case 'newsong':
-        return <RecSongs type="newsong" />
-      default:
-        return <RecSongs type="home" onOpenDetail={handleOpenDetail} />
-    }
-  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -194,22 +137,4 @@ export default memo(() => {
       )}
     </View>
   )
-})
-
-const styles = createStyle({
-  tabsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 15,
-    borderBottomWidth: BorderWidths.normal,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  tab: {
-    paddingVertical: 5,
-    paddingHorizontal: 15,
-  },
-  tabText: {
-    paddingBottom: 5,
-    borderBottomWidth: BorderWidths.normal3,
-  },
 })

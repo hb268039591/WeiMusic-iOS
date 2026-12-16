@@ -11,6 +11,7 @@ import { setTempList, setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { clearPlayedList } from '@/core/player/playedList'
 import { type ListInfoItem } from '@/store/songlist/state'
+import HomePlaylistHeader, { FEATURED_PLAYLIST_COUNT, type HomePlaylist } from './HomePlaylistHeader'
 
 type RecType = 'home' | 'radar' | 'newsong'
 
@@ -26,7 +27,7 @@ const handlePlay = async (list: LX.Music.MusicInfoOnline[], listId: string, inde
   void playList(LIST_IDS.TEMP, index)
 }
 
-const PlaylistItem = ({ item, onPress }: { item: { id: string; name: string; cover: string; playCount: number }; onPress: () => void }) => {
+const PlaylistItem = ({ item, onPress }: { item: HomePlaylist; onPress: () => void }) => {
   const theme = useTheme()
   return (
     <TouchableOpacity style={styles.item} onPress={onPress}>
@@ -46,7 +47,7 @@ const PlaylistItem = ({ item, onPress }: { item: { id: string; name: string; cov
 export default memo(({ type, onOpenDetail }: Props) => {
   const listRef = useRef<OnlineListType>(null)
   const playerMusicInfo = usePlayerMusicInfo()
-  const [playlists, setPlaylists] = useState<{ id: string; name: string; cover: string; playCount: number }[]>([])
+  const [playlists, setPlaylists] = useState<HomePlaylist[]>([])
   const [loading, setLoading] = useState(false)
   const theme = useTheme()
 
@@ -126,7 +127,7 @@ export default memo(({ type, onOpenDetail }: Props) => {
     handlePlay(list, listId, index)
   }, [type])
 
-  const handlePlaylistPress = (item: { id: string; name: string; cover: string; playCount: number }) => {
+  const handlePlaylistPress = (item: HomePlaylist) => {
     if (onOpenDetail) {
       const listInfo = {
         id: item.id,
@@ -145,7 +146,8 @@ export default memo(({ type, onOpenDetail }: Props) => {
     return (
       <View style={{ flex: 1 }}>
         <FlatList
-          data={playlists}
+          data={playlists.slice(FEATURED_PLAYLIST_COUNT)}
+          ListHeaderComponent={<HomePlaylistHeader playlists={playlists} onPress={handlePlaylistPress} />}
           renderItem={({ item }) => <PlaylistItem item={item} onPress={() => handlePlaylistPress(item)} />}
           keyExtractor={(item) => item.id}
           refreshControl={
