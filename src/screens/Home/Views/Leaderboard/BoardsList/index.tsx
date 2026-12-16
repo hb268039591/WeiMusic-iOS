@@ -1,10 +1,11 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import List, { type ListType, type ListProps } from './List'
 import ListMenu, { type ListMenuType, type Position } from './ListMenu'
 import { type BoardItem } from '@/store/leaderboard/state'
 
 export interface BoardsListProps {
+  selection?: { list: BoardItem[], activeId: string }
   onBoundChange: (listId: string) => void
   onPlay: (listId: string) => void
   onCollect: (listId: string, name: string) => void
@@ -14,9 +15,14 @@ export interface BoardsListType {
 }
 
 export default forwardRef<BoardsListType, BoardsListProps>(
-  ({ onBoundChange, onPlay, onCollect }, ref) => {
+  ({ onBoundChange, onPlay, onCollect, selection }, ref) => {
     const listRef = useRef<ListType>(null)
     const listMenuRef = useRef<ListMenuType>(null)
+
+    // iOS mounts the drawer after measuring its width; replay the retained data on mount.
+    useEffect(() => {
+      if (selection) listRef.current?.setList(selection.list, selection.activeId)
+    }, [selection])
 
     useImperativeHandle(
       ref,
