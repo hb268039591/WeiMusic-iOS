@@ -102,7 +102,7 @@ export const storageDataPrefixOld = {
 
 export const APP_PROVIDER_NAME = 'com.lxwalnut.music.mobile.provider'
 
-export const NAV_MENUS = [
+const NAV_MENU_DEFINITIONS = [
   { id: 'nav_search', icon: 'search-2' },
   { id: 'nav_love', icon: 'love' },
   { id: 'nav_my_playlist', icon: 'album' },
@@ -121,7 +121,9 @@ export const NAV_MENUS = [
   { id: 'nav_setting', icon: 'setting' },
 ] as const
 
-export type NAV_ID_Type = (typeof NAV_MENUS)[number]['id']
+export type NAV_ID_Type = (typeof NAV_MENU_DEFINITIONS)[number]['id']
+export const HIDDEN_LIBRARY_NAV_IDS: readonly NAV_ID_Type[] = ['nav_tx_playlist', 'nav_kg_playlist', 'nav_my_playlist']
+export const NAV_MENUS = NAV_MENU_DEFINITIONS.filter(menu => !HIDDEN_LIBRARY_NAV_IDS.includes(menu.id))
 
 export interface NavGroup {
   id: string
@@ -131,7 +133,7 @@ export interface NavGroup {
 }
 
 export const NAV_GROUPS: NavGroup[] = [
-  { id: 'group_online', label: 'group_online', icon: 'album', children: ['nav_tx_playlist', 'nav_my_playlist', 'nav_kg_playlist', 'nav_followed_artists', 'nav_subscribed_albums'] },
+  { id: 'group_online', label: 'group_online', icon: 'album', children: ['nav_followed_artists', 'nav_subscribed_albums'] },
   { id: 'group_daily', label: 'group_daily', icon: 'svg:calendar', children: ['nav_tx_daily_rec', 'nav_daily_rec', 'nav_kg_daily_rec'] },
   { id: 'group_cloud', label: 'group_cloud', icon: 'svg:onedrive', children: ['nav_webdav'] },
 ]
