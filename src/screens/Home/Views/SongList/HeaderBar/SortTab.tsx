@@ -25,7 +25,7 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
   useImperativeHandle(ref, () => ({
     setSource(source, activeTab) {
       scrollViewRef.current?.scrollTo({ x: 0 })
-      setSortList(songlistState.sortList[source]!)
+      setSortList(songlistState.sortList[source] || [])
       setActiveId(activeTab)
     },
   }))
@@ -39,12 +39,15 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
     setActiveId(id)
   }
 
+  if (!sorts.length) return null
+
   return (
     <ScrollView
       ref={scrollViewRef}
       style={styles.container}
       keyboardShouldPersistTaps={'always'}
       horizontal
+      showsHorizontalScrollIndicator={false}
     >
       {sorts.map((s) => (
         <TouchableOpacity
@@ -72,14 +75,14 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
 
 const styles = createStyle({
   container: {
-    flexGrow: 1,
-    flexShrink: 1,
+    height: 40,
+    flexGrow: 0,
+    flexShrink: 0,
     // paddingLeft: 5,
     // paddingRight: 5,
   },
   button: {
-    // height: 38,
-    // lineHeight: 38,
+    minHeight: 40,
     justifyContent: 'center',
     paddingLeft: 14,
     paddingRight: 14,
