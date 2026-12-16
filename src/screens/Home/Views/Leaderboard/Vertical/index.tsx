@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
-import { createStyle } from '@/utils/tools'
+import { createStyle, toast } from '@/utils/tools'
 
 import MusicList, { type MusicListType } from '../MusicList'
 import { getLeaderboardSetting, saveLeaderboardSetting } from '@/utils/data'
@@ -18,11 +18,13 @@ import settingState from '@/store/setting/state'
 import { getBoardsList } from '@/core/leaderboard'
 import { COMPONENT_IDS } from '@/config/constant'
 import { handleCollect, handlePlay } from '../listAction'
-import boardState from '@/store/leaderboard/state'
+import boardState, { type BoardItem } from '@/store/leaderboard/state'
 
 const MAX_WIDTH = scaleSizeW(200)
 
 export default () => {
+  const [selection, setSelection] = useState<{ list: BoardItem[], activeId: string }>()
+  const sourceRequest = useRef(0)
   const drawer = useRef<DrawerLayoutFixedType>(null)
   const theme = useTheme()
   const musicListRef = useRef<MusicListType>(null)
@@ -44,12 +46,16 @@ export default () => {
   }
   const onBoundChange: BoardsListProps['onBoundChange'] = (id) => {
     boundInfo.current.id = id
-    void getBoardsList(boundInfo.current.source).then((list) => {
+    setSelection(current => current ? { ...current, activeId: id } : current)
+    const source = boundInfo.current.source
+    const request = sourceRequest.current
+    void getBoardsList(source).then((list) => {
+      if (isUnmountedRef.current || request !== sourceRequest.current) return
       requestAnimationFrame(() => {
         const bound = list.find((l) => l.id == id)
-        headerBarRef.current?.setBound(boundInfo.current.source, id, bound?.name ?? 'Unknown')
+        headerBarRef.current?.setBound(source, id, bound?.name ?? 'Unknown')
       })
-    })
+    }).catch(() => toast('榜单分类加载失败，请稍后重试'))
     handleBoundChange(boundInfo.current.source, id)
     requestAnimationFrame(() => {
       drawer.current?.closeDrawer()
@@ -70,16 +76,17 @@ export default () => {
   }
   const onSourceChange: HeaderBarProps['onSourceChange'] = (source) => {
     boundInfo.current.source = source
+    const request = ++sourceRequest.current
     void getBoardsList(source).then((list) => {
+      if (isUnmountedRef.current || request !== sourceRequest.current || !list.length) return
       const id = list[0].id
       const name = list[0].name
-      requestAnimationFrame(() => {
-        boardsListRef.current?.setList(list, id)
-        headerBarRef.current?.setBound(source, id, name ?? 'Unknown')
-        requestAnimationFrame(() => {
-          handleBoundChange(source, id)
-        })
-      })
+      boundInfo.current.id = id
+      setSelection({ list, activeId: id })
+      headerBarRef.current?.setBound(source, id, name ?? 'Unknown')
+      handleBoundChange(source, id)
+    }).catch(() => {
+      if (!isUnmountedRef.current && request === sourceRequest.current) toast('榜单分类加载失败，请稍后重试')
     })
   }
 
@@ -87,6 +94,7 @@ export default () => {
     return (
       <BoardsList
         ref={boardsListRef}
+        selection={selection}
         onBoundChange={onBoundChange}
         onCollect={onCollect}
         onPlay={onPlay}
@@ -104,19 +112,27 @@ export default () => {
 
     isUnmountedRef.current = false
     void getLeaderboardSetting().then(({ source, boardId }) => {
+      if (isUnmountedRef.current || sourceRequest.current) return
       boundInfo.current.source = source
       boundInfo.current.id = boardId
+      const request = ++sourceRequest.current
       void getBoardsList(source).then((list) => {
+        if (isUnmountedRef.current || request !== sourceRequest.current) return
         const bound = list.find((l) => l.id == boardId)
-        boardsListRef.current?.setList(list, boardId)
+        setSelection({ list, activeId: boardId })
         headerBarRef.current?.setBound(source, boardId, bound?.name ?? 'Unknown')
+      }).catch(() => {
+        if (!isUnmountedRef.current && request === sourceRequest.current) toast('榜单分类加载失败，请稍后重试')
       })
       musicListRef.current?.loadList(source, boardId)
+    }).catch(() => {
+      if (!isUnmountedRef.current) toast('读取榜单设置失败，请稍后重试')
     })
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleFixDrawer)
       isUnmountedRef.current = true
+      sourceRequest.current++
     }
   }, [])
 
