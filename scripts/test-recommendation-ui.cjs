@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, '..')
 const base = 'src/screens/Home/Views/DailyRec/TXDailyRec/'
 const flatten = value => Object.assign({}, ...(Array.isArray(value) ? value.flat(Infinity) : [value]))
 const native = {
-  View: 'View', TouchableOpacity: 'Button', Image: 'Image', RefreshControl: 'RefreshControl',
+  ScrollView: 'ScrollView', TouchableHighlight: 'CloseButton', View: 'View', TouchableOpacity: 'Button', Image: 'Image', RefreshControl: 'RefreshControl',
   StyleSheet: { create: x => x, absoluteFillObject: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, absoluteFill: {} },
   BackHandler: { addEventListener: () => ({ remove() {} }) },
   PanResponder: { create: () => ({ panHandlers: {} }) },
@@ -55,7 +55,7 @@ function fixture(overrides = {}) {
       throw new Error('Unexpected dependency: ' + id)
     }
     vm.runInNewContext(compiled.outputText, {
-      module, exports: module.exports, require: req, console, requestAnimationFrame: fn => fn(),
+      module, exports: module.exports, require: req, console, global: overrides.__globals || {}, requestAnimationFrame: fn => fn(),
     }, { filename: absolute })
     cache.set(absolute, module.exports)
     return module.exports
@@ -344,7 +344,7 @@ test('NetEase errors are retryable and an older response cannot overwrite a newe
 
 test('recommendation platform defaults to QQ, switches to NetEase and home resets to QQ', async () => {
   let reset
-  const f = fixture({ './QQRecommendation': 'QQPage', '../index': 'WYPage',
+  const f = fixture({ './QQRecommendation': 'QQPage', '../index': 'WYPage', '../../KgDailyRec/PublicRecommendationPage': 'KGPage',
     '@/core/homeNavigation': { subscribeRecommendationReset: fn => { reset = fn; return () => {} } },
   })
   const Page = f.load(base + 'index.tsx').default
@@ -352,8 +352,11 @@ test('recommendation platform defaults to QQ, switches to NetEase and home reset
   await act(async () => { tree = Renderer.create(React.createElement(Page)) })
   assert.equal(tree.root.findAllByType('QQPage').length, 1)
   assert.equal(tree.root.findAllByType('WYPage').length, 0)
+  assert.equal(tree.root.findAllByType('Button').length, 3)
   await act(async () => tree.root.findAllByType('Button')[1].props.onPress())
   assert.equal(tree.root.findAllByType('WYPage').length, 1)
+  await act(async () => tree.root.findAllByType('Button')[2].props.onPress())
+  assert.equal(tree.root.findAllByType('KGPage').length, 1)
   await act(async () => reset())
   assert.equal(tree.root.findAllByType('QQPage').length, 1)
   assert.equal(tree.root.findAllByType('Button')[0].props.accessibilityState.selected, true)
@@ -397,5 +400,247 @@ test('NetEase defaults to public home and mounts login recommendations only when
   assert.equal(tree.root.findByType('SonglistDetail').props.info.source, 'wy')
   await act(async () => tree.root.findByType('SonglistDetail').props.onBack())
   assert.equal(tree.root.findAllByType('SonglistDetail').length, 0)
+  await act(async () => tree.unmount())
+})
+
+
+const kugouHtml = (id = 'abc123', name = '歌单 &amp; 旋律') => '<!-- 精选歌单新 -->' +
+  '<a href="https://www.kugou.com/songlist/gcid_' + id + '/"><img _src="https://imgessl.kugou.com/cover.jpg"/><span class="homep_cm_item_st1_sp2">12.5万</span></a>' +
+  '<a href="https://www.kugou.com/songlist/gcid_' + id + '/">' + name + '</a><!-- 新歌首发新 -->'
+const decode = s => s.replaceAll('&amp;', '&').replaceAll('&#34;', '"')
+
+test('Kugou reads curated public cards with correct links, cover, title and play counts', async () => {
+  const calls = []
+  let response = { statusCode: 200, body: kugouHtml() }
+  const f = fixture({ '../../request': { httpFetch: (url, options) => {
+    calls.push({ url, options }); return { promise: Promise.resolve(response) }
+  } }, '../../index': { decodeName: decode } })
+  const api = f.load('src/utils/musicSdk/kg/publicRecommendations.js')
+  const list = await api.getPublicPlaylists()
+  assert.equal(list.length, 1)
+  assert.equal(list[0].name, '歌单 & 旋律')
+  assert.equal(list[0].id, 'https://www.kugou.com/songlist/gcid_abc123/')
+  assert.equal(list[0].cover, 'https://imgessl.kugou.com/cover.jpg')
+  assert.equal(list[0].playCount, 125000)
+  assert.equal(calls[0].url, 'https://www.kugou.com/')
+  assert.equal(Object.hasOwn(calls[0].options.headers, 'cookie'), false)
+  assert.equal(api.parsePublicPlaylists(kugouHtml() + kugouHtml()).length, 1)
+  for (const bad of [null, '{}', '<html>登录页面</html>', '<!-- 精选歌单新 --><!-- 新歌首发新 -->']) {
+    assert.throws(() => api.parsePublicPlaylists(bad), /酷狗/)
+  }
+  response = { statusCode: 503, body: kugouHtml() }
+  await assert.rejects(api.getPublicPlaylists(), /酷狗/)
+})
+
+test('Kugou uses the shared card layout and sends playlist details to the original kg handler', async () => {
+  const f = publicFixture(async () => [])
+  const Page = f.load(publicBase + 'PublicRecommendations.tsx').default
+  const details = []
+  const loader = async () => publicList.map(p => ({ ...p, id: 'https://www.kugou.com/songlist/gcid_' + p.id + '/' }))
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Page, {
+    source: 'kg', fetchPlaylists: loader, onOpenDetail: info => details.push(info),
+  })) })
+  assert.equal(tree.root.findAllByType('Button').length, publicList.length)
+  await act(async () => tree.root.findAllByType('Button')[0].props.onPress())
+  assert.equal(details[0].source, 'kg')
+  assert.ok(details[0].id.startsWith('https://www.kugou.com/songlist/'))
+  await act(async () => tree.unmount())
+})
+
+function boardFixture(getBoards = async source => [{ id: source + '__1', name: source + '榜单' }]) {
+  const loaded = []
+  const headers = []
+  const notifications = []
+  const Drawer = React.forwardRef((props, ref) => {
+    const [mounted, setMounted] = React.useState(false)
+    React.useImperativeHandle(ref, () => ({ openDrawer: () => setMounted(true), closeDrawer() {}, fixWidth() {} }))
+    return React.createElement('Drawer', props, props.children, mounted ? props.renderNavigationView() : null)
+  })
+  const Header = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ setBound: (...args) => headers.push(args) }))
+    return React.createElement('BoardHeader', props)
+  })
+  const Music = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ loadList: (...args) => loaded.push(args) }))
+    return React.createElement('BoardMusic', props)
+  })
+  const Menu = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ show() {} }))
+    return null
+  })
+  const f = fixture({
+    __globals: { state_event: { on() {}, off() {} } },
+    '../MusicList': Music, './HeaderBar': Header, './ListMenu': Menu, './ListItem': 'BoardItem',
+    '@/components/common/DrawerLayoutFixed': Drawer,
+    '@/utils/data': { getLeaderboardSetting: async () => ({ source: 'tx', boardId: 'tx__1' }), saveLeaderboardSetting: async () => {} },
+    '@/utils/pixelRatio': { scaleSizeW: n => n },
+    '@/store/setting/state': { setting: {} },
+    '@/core/leaderboard': { getBoardsList: getBoards },
+    '@/config/constant': { COMPONENT_IDS: { home: 'home' } },
+    '../listAction': { handlePlay() {}, handleCollect() {} },
+    '@/store/leaderboard/state': { listDetailInfo: { list: [] } },
+    '@/utils/tools': { createStyle: x => x, toast: message => notifications.push(message) },
+  })
+  return { ...f, loaded, headers, notifications }
+}
+
+test('QQ classifications survive data resolving before the iOS drawer mounts on first launch', async () => {
+  const f = boardFixture()
+  const Page = f.load('src/screens/Home/Views/Leaderboard/Vertical/index.tsx').default
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Page)) })
+  assert.equal(tree.root.findAllByType('BoardItem').length, 0)
+  assert.deepEqual(f.loaded, [['tx', 'tx__1']])
+  await act(async () => tree.root.findByType('BoardHeader').props.onShowBound())
+  assert.equal(tree.root.findAllByType('BoardItem').length, 1)
+  assert.equal(tree.root.findByType('BoardItem').props.item.id, 'tx__1')
+  assert.equal(tree.root.findByType('BoardItem').props.activeId, 'tx__1')
+  await act(async () => tree.root.findByType('BoardItem').props.onBoundChange({ id: 'tx__1' }))
+  assert.equal(f.loaded.at(-1)[0], 'tx')
+  await act(async () => tree.unmount())
+})
+
+test('a slow previous platform response cannot replace current QQ classifications', async () => {
+  let resolveWY
+  const f = boardFixture(source => source === 'wy' ? new Promise(resolve => { resolveWY = resolve })
+    : Promise.resolve([{ id: source + '__1', name: source + '榜单' }]))
+  const Page = f.load('src/screens/Home/Views/Leaderboard/Vertical/index.tsx').default
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Page)) })
+  await act(async () => tree.root.findByType('BoardHeader').props.onSourceChange('wy'))
+  await act(async () => tree.root.findByType('BoardHeader').props.onSourceChange('tx'))
+  await act(async () => resolveWY([{ id: 'wy__1', name: '网易榜' }]))
+  await act(async () => tree.root.findByType('BoardHeader').props.onShowBound())
+  assert.equal(tree.root.findByType('BoardItem').props.item.id, 'tx__1')
+  assert.equal(f.headers.at(-1)[0], 'tx')
+  assert.equal(f.loaded.at(-1)[0], 'tx')
+  await act(async () => tree.unmount())
+})
+
+test('classification failures are handled and a later platform switch can recover', async () => {
+  let fail = true
+  const f = boardFixture(async source => {
+    if (fail) throw new Error('offline')
+    return [{ id: source + '__1', name: '榜单' }]
+  })
+  const Page = f.load('src/screens/Home/Views/Leaderboard/Vertical/index.tsx').default
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Page)) })
+  assert.equal(f.notifications.length, 1)
+  fail = false
+  await act(async () => tree.root.findByType('BoardHeader').props.onSourceChange('tx'))
+  await act(async () => tree.root.findByType('BoardHeader').props.onShowBound())
+  assert.equal(tree.root.findByType('BoardItem').props.item.id, 'tx__1')
+  await act(async () => tree.unmount())
+})
+
+test('dialog close is a 48-point accessible target and closes the shared modal', async () => {
+  const visibility = []
+  const Modal = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ setVisible: value => visibility.push(value) }))
+    return React.createElement('DialogModal', props, props.children)
+  })
+  const f = fixture({ './Modal': Modal, './Text': 'Text', '@/components/common/Icon': { Icon: 'Icon' },
+    '@/utils/hooks': { useKeyboard: () => ({ keyboardShown: false, keyboardHeight: 0 }) },
+  })
+  const Dialog = f.load('src/components/common/Dialog.tsx').default
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Dialog, { title: '选择歌单' }, 'content')) })
+  const close = tree.root.findByType('CloseButton')
+  assert.equal(close.props.style.width, 48)
+  assert.equal(close.props.style.height, 48)
+  assert.equal(close.props.accessibilityLabel, '关闭')
+  assert.equal(close.findByType('Icon').props.size, 24)
+  await act(async () => close.props.onPress())
+  assert.deepEqual(visibility, [false])
+  await act(async () => tree.update(React.createElement(Dialog, { closeBtn: false }, 'content')))
+  assert.equal(tree.root.findAllByType('CloseButton').length, 0)
+  await act(async () => tree.unmount())
+})
+
+test('automatic daily-save is disabled for both fresh installs and previously enabled settings', () => {
+  const f = fixture({ '@/config/constant': {}, '@/config/defaultSetting': { version: 'test', 'list.isAutoSaveDailyRec': false },
+    '@/plugins/storage': {}, './migrateSetting': {}, './migrate': {},
+    '@/store/setting/state': { setting: { version: 'test', 'list.isAutoSaveDailyRec': true } },
+    './weiNavigation': {},
+  })
+  const api = f.load('src/config/setting.ts')
+  assert.equal(api.updateSetting(null, true).setting['list.isAutoSaveDailyRec'], false)
+  const updated = api.updateSetting({ 'list.isAutoSaveDailyRec': true })
+  assert.equal(updated.setting['list.isAutoSaveDailyRec'], false)
+  assert.equal(updated.updatedSetting['list.isAutoSaveDailyRec'], false)
+  const listScreen = fs.readFileSync(path.join(root, 'src/screens/Home/Views/Setting/settings/List/index.tsx'), 'utf8')
+  assert.equal(listScreen.includes('<IsAutoSaveDailyRec'), false)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'src/lang/zh-cn.json'), 'utf8')).nav_songlist, '歌单')
+})
+
+
+test('playlist toolbar keeps three equal controls and forwards source, sort and tag changes', async () => {
+  const calls = []
+  const control = (name, method) => React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ [method]: (...args) => calls.push([name, ...args]) }))
+    return React.createElement(name, props)
+  })
+  const f = fixture({ './SortTab': control('Sort', 'setSource'), './Tag': control('Tag', 'setSelectedTagInfo'),
+    './OpenList': control('Open', 'setInfo'), './SourceSelector': control('Source', 'setSource'),
+  })
+  const Header = f.load('src/screens/Home/Views/SongList/HeaderBar/index.tsx').default
+  const ref = React.createRef()
+  const events = []
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Header, { ref,
+    onSortChange: id => events.push(['sort', id]), onTagChange: (name, id) => events.push(['tag', name, id]),
+    onSourceChange: source => events.push(['source', source]), onOpenDetail: info => events.push(['open', info.id]),
+  })) })
+  await act(async () => ref.current.setSource('tx', 'default', '默认', ''))
+  assert.equal(calls.length, 4)
+  const controls = tree.root.findAllByType('View').filter(v => flatten(v.props.style).minHeight === 44)
+  assert.equal(controls.length, 3)
+  assert.ok(controls.every(v => flatten(v.props.style).flex === 1))
+  tree.root.findByType('Tag').props.onTagChange('华语', '1')
+  tree.root.findByType('Source').props.onSourceChange('wy')
+  tree.root.findByType('Open').props.onOpenDetail({ id: '123' })
+  assert.deepEqual(events, [['tag', '华语', '1'], ['source', 'wy'], ['open', '123']])
+  await act(async () => tree.unmount())
+})
+
+test('Kugou public page retains current playlist details while closing and changing categories', async () => {
+  const f = fixture({ '../DailyRec/PublicRecommendations': 'PublicKG', './RecSongs': 'KGSongs',
+    '../../../SonglistDetail': 'SonglistDetail', '@/store/common/state': { componentIds: [] },
+    '@/utils/musicSdk/kg/publicRecommendations': { getPublicPlaylists: async () => [] },
+  })
+  const Page = f.load('src/screens/Home/Views/KgDailyRec/PublicRecommendationPage.tsx').default
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Page)) })
+  assert.equal(tree.root.findByType('PublicKG').props.source, 'kg')
+  await act(async () => tree.root.findByType('PublicKG').props.onOpenDetail({ id: 'kg-link', source: 'kg' }))
+  assert.equal(tree.root.findByType('SonglistDetail').props.info.id, 'kg-link')
+  await act(async () => tree.root.findByType('SonglistDetail').props.onBack())
+  assert.equal(tree.root.findAllByType('SonglistDetail').length, 0)
+  await act(async () => tree.root.findAllByType('Button')[2].props.onPress())
+  assert.equal(tree.root.findByType('KGSongs').props.type, 'everyday')
+  await act(async () => tree.root.findAllByType('Button')[1].props.onPress())
+  assert.equal(tree.root.findByType('KGSongs').props.type, 'recommend')
+  await act(async () => tree.unmount())
+})
+
+
+test('empty playlist sorts reserve no blank space and populated sorts have a fixed toolbar height', async () => {
+  const f = fixture({ '@/store/songlist/state': { sortList: { tx: [], kg: [{ id: '6', tid: 'hot' }] } },
+    '@/lang': { useI18n: () => id => id }, '@/theme': { BorderWidths: { normal3: 2 } },
+  })
+  const Sort = f.load('src/screens/Home/Views/SongList/HeaderBar/SortTab.tsx').default
+  const ref = React.createRef()
+  const changed = []
+  let tree
+  await act(async () => { tree = Renderer.create(React.createElement(Sort, { ref, onSortChange: id => changed.push(id) })) })
+  await act(async () => ref.current.setSource('tx', ''))
+  assert.equal(tree.toJSON(), null)
+  await act(async () => ref.current.setSource('kg', '6'))
+  assert.equal(tree.root.findByType('ScrollView').props.style.height, 40)
+  assert.equal(tree.root.findByType('ScrollView').props.style.flexGrow, 0)
+  await act(async () => tree.root.findByType('Button').props.onPress())
+  assert.deepEqual(changed, ['6'])
   await act(async () => tree.unmount())
 })
