@@ -69,6 +69,7 @@ test('settings groups start collapsed, toggle independently and reset on re-entr
 
 test('source, source test and platform controls share one settings group', async () => {
   const load = loadModules({
+    '../components/Section': props => React.createElement('Section', props),
     '../components/SubTitle': props => React.createElement('SubTitle', props),
     '../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
     '../../components/SettingGroup': props => React.createElement(React.Fragment, null, props.children),
@@ -174,7 +175,7 @@ function loginFixture() {
     '@/core/wyCookie': {
       getWyCookieFromWebKit: async () => ({
         cookies: fixture.cookies,
-        value: Object.values(fixture.cookies).map(cookie => `${cookie.name}=${cookie.value}`).join('; '),
+        value: Object.values(fixture.cookies).map(cookie => cookie.name + '=' + cookie.value).join('; '),
       }),
       saveWyCookie: async (cookie, isCurrent) => { if (isCurrent()) calls.saved.push(cookie) },
     },
@@ -730,7 +731,7 @@ function updateFixture(globals = {}) {
   return { api: load('src/core/userApiUpdate.ts'), state, requestedUrls, response: value => { response = value }, counts: () => ({ downloads, replacements }) }
 }
 
-test('source update works with the installed React Native URL implementation and preserves signed query strings', async () => {
+test('source update works with the installed React Native URL implementation and preserves signed query strings', { skip: !fs.existsSync(path.join(root, 'node_modules/@babel/core/package.json')) && 'Requires installed Babel and React Native dependencies' }, async () => {
   const exports = {}
   const code = require(path.join(root, 'node_modules/@babel/core')).transformFileSync(
     path.join(root, 'node_modules/react-native/Libraries/Blob/URL.js'),
@@ -981,8 +982,9 @@ test('recommendation reset closes playlist detail and returns its inner pager to
     return React.createElement('Pager', props)
   })
   const load = loadModules({
-    'react-native': { View: 'View', TouchableOpacity: 'Button', BackHandler: { addEventListener: () => ({ remove() {} }) }, StyleSheet: { absoluteFill: {} }, PanResponder: { create: () => ({ panHandlers: {} }) } },
+    'react-native': { View: 'View', TouchableOpacity: 'Button', BackHandler: { addEventListener: () => ({ remove() {} }) }, StyleSheet: { absoluteFill: {}, create: styles => styles }, PanResponder: { create: () => ({ panHandlers: {} }) } },
     '@/components/common/Text': 'Text', '@/utils/tools': { createStyle: styles => styles }, '@/store/theme/hook': { useTheme: () => ({}) },
+    '@/components/PageBackgroundContext': { usePageBackground: () => false },
     'react-native-pager-view': Pager, './RecSongs': props => React.createElement('RecSongs', props), './RecPlaylists': props => React.createElement('RecPlaylists', props),
     '@/theme': { BorderWidths: { normal: 1, normal3: 2 } }, '../../../../SonglistDetail': props => React.createElement('Detail', props),
     '@/store/common/state': { componentIds: [] }, '@/config/constant': { NAV_MENUS: [], getEffectiveFlatOrder: () => [] },
