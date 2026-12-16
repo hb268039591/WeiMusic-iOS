@@ -25,15 +25,17 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
 
   return (
     <Button style={styles.btn} onPress={onShowList}>
-      <Text style={styles.sourceMenu}>{name}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.sourceMenu}>{name}</Text>
     </Button>
   )
 })
 
 const styles = createStyle({
   btn: {
-    paddingLeft: 15,
-    paddingRight: 15,
+    minHeight: 44,
+    alignSelf: 'stretch',
+    paddingLeft: 8,
+    paddingRight: 8,
     justifyContent: 'center',
   },
   sourceMenu: {
