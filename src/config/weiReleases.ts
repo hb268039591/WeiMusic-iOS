@@ -1,6 +1,14 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.20",
+    "date": "2026-12-16",
+    "changes": [
+      "推荐页分类改为居中圆角按钮，选中配色与顶部推荐导航一致。",
+      "主页前四个推荐入口改为双列大封面卡片，保留歌单跳转、下方歌单与下拉刷新。"
+    ]
+  },
+  {
     "version": "1.0.19",
     "date": "2026-12-15",
     "changes": [
