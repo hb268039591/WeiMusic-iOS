@@ -116,7 +116,7 @@ const defaultSetting: LX.AppSetting = {
   'list.isSaveScrollLocation': true,
   'list.addMusicLocationType': 'top',
   'list.isShowMyListSubMenu': false,
-  'list.isAutoSaveDailyRec': true,
+  'list.isAutoSaveDailyRec': false,
   'list.isShowCover': true,
   'list.isNewListUI': true,
 
