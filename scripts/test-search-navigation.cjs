@@ -991,7 +991,7 @@ test('recommendation reset closes playlist detail and returns its inner pager to
     '@/store/setting/hook': { useSettingValue: () => false }, '@/store/common/hook': { useNavActiveId: () => 'nav_tx_daily_rec' }, '@/core/common': {},
   })
   let tree
-  await act(async () => { tree = Renderer.create(React.createElement(load('src/screens/Home/Views/DailyRec/TXDailyRec/index.tsx').default)) })
+  await act(async () => { tree = Renderer.create(React.createElement(load('src/screens/Home/Views/DailyRec/TXDailyRec/QQRecommendation.tsx').default)) })
   await act(async () => tree.root.findAllByType('Button')[2].props.onPress())
   assert.equal(pageCalls[pageCalls.length - 1], 2)
   await act(async () => tree.root.findByType('RecPlaylists').props.onOpenDetail({ id: 'playlist' }))

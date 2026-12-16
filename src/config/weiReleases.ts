@@ -1,6 +1,15 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.21",
+    "date": "2026-12-16",
+    "changes": [
+      "QQ主页大卡片仅保留每日30首和新歌推荐，隐藏猜你喜欢与百万收藏。",
+      "隐藏三个平台歌单独立导航设置和入口，保留收藏页内平台分类。",
+      "新增网易公开热门推荐页面，沿用圆角分类与双列封面，支持平台切换、刷新和歌单详情。"
+    ]
+  },
+  {
     "version": "1.0.20",
     "date": "2026-12-16",
     "changes": [

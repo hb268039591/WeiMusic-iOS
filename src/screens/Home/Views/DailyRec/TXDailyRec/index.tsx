@@ -1,140 +1,17 @@
-import { memo, useRef, useState, useCallback, useEffect, useMemo } from 'react'
-import { View, BackHandler, StyleSheet, PanResponder } from 'react-native'
-import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
-import RecSongs from './RecSongs'
-import RecPlaylists from './RecPlaylists'
-import SonglistDetail from '../../../../SonglistDetail'
-import { type ListInfoItem } from '@/store/songlist/state'
-import commonState from '@/store/common/state'
-import { NAV_MENUS, getEffectiveFlatOrder } from '@/config/constant'
-import { useSettingValue } from '@/store/setting/hook'
-import { useNavActiveId } from '@/store/common/hook'
-import { setNavActiveId } from '@/core/common'
+import { memo, useEffect, useState } from 'react'
+import { View } from 'react-native'
+import QQRecommendation from './QQRecommendation'
+import NeteaseRecommendation from '../index'
+import RecommendationChoices from '../RecommendationChoices'
 import { subscribeRecommendationReset } from '@/core/homeNavigation'
 
-import Tabs, { RECOMMENDATION_TABS as TABS, type RecommendationTab as TabType } from './RecommendationTabs'
+const PLATFORMS = [{ id: 'tx', label: 'QQ音乐' }, { id: 'wy', label: '网易云音乐' }] as const
 
 export default memo(() => {
-  const [activeTab, setActiveTab] = useState<TabType>('home')
-  const pagerViewRef = useRef<PagerView>(null)
-  const [selectedPlaylist, setSelectedPlaylist] = useState<ListInfoItem | null>(null)
-  const selectedPlaylistRef = useRef(selectedPlaylist)
-  selectedPlaylistRef.current = selectedPlaylist
-  const isHomePageScrollEnabled = useSettingValue('common.homePageScroll')
-  useEffect(() => subscribeRecommendationReset(() => {
-    setSelectedPlaylist(null)
-    setActiveTab('home')
-    pagerViewRef.current?.setPageWithoutAnimation(0)
-  }), [])
-  const navStatus = useSettingValue('common.navStatus')
-  const navOrder = useSettingValue('common.navOrder')
-  const navFlatOrder = useSettingValue('common.navFlatOrder')
-  const visibleNavs = useMemo(() => {
-    return getEffectiveFlatOrder(navFlatOrder, navOrder).map(id => NAV_MENUS.find(menu => menu.id === id)!).filter(
-      (menu) => menu.id !== 'nav_play_history' && (menu.id === 'nav_search' || menu.id === 'nav_setting' || (navStatus[menu.id] ?? true))
-    )
-  }, [navStatus, navOrder, navFlatOrder])
-  const activeNavId = useNavActiveId()
-  const navigationRef = useRef({ visibleNavs, activeNavId, isHomePageScrollEnabled })
-  navigationRef.current = { visibleNavs, activeNavId, isHomePageScrollEnabled }
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
-        if (!navigationRef.current.isHomePageScrollEnabled) return false
-        return Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5 && Math.abs(gestureState.dx) > 10
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const { dx } = gestureState
-        const { visibleNavs, activeNavId } = navigationRef.current
-        const currentIndex = visibleNavs.findIndex((nav) => nav.id === activeNavId)
-        if (currentIndex < 0) return
-        if (dx > 50 && currentIndex > 0) {
-          setNavActiveId(visibleNavs[currentIndex - 1].id)
-        }
-        if (dx < -50 && currentIndex < visibleNavs.length - 1) {
-          setNavActiveId(visibleNavs[currentIndex + 1].id)
-        }
-      },
-    })
-  ).current
-
-  const handleTabChange = (newTab: TabType) => {
-    if (activeTab === newTab) return
-    setActiveTab(newTab)
-    const tabIndex = TABS.findIndex((t) => t.id === newTab)
-    pagerViewRef.current?.setPage(tabIndex)
-  }
-
-  const onPageSelected = useCallback(
-    (event: PagerViewOnPageSelectedEvent) => {
-      const newTab = TABS[event.nativeEvent.position]?.id || 'home'
-      if (newTab !== activeTab) {
-        setActiveTab(newTab)
-      }
-    },
-    [activeTab]
-  )
-
-  const handleOpenDetail = useCallback((playlistInfo: ListInfoItem) => {
-    setSelectedPlaylist(playlistInfo)
-  }, [])
-
-  const handleCloseDetail = useCallback(() => {
-    setSelectedPlaylist(null)
-  }, [])
-
-  useEffect(() => {
-    const onBackPress = () => {
-      if (selectedPlaylistRef.current) {
-        if (commonState.componentIds.length > 1) {
-          return false
-        }
-        setSelectedPlaylist(null)
-        return true
-      }
-      return false
-    }
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress)
-    return () => subscription.remove()
-  }, [])
-
-
-  return (
-    <View style={{ flex: 1 }}>
-      <View
-        style={[{ flex: 1 }, selectedPlaylist ? { opacity: 0 } : null]}
-        pointerEvents={selectedPlaylist ? 'none' : 'auto'}
-        {...(isHomePageScrollEnabled ? panResponder.panHandlers : {})}
-      >
-        <Tabs activeTab={activeTab} onTabChange={handleTabChange} />
-        <PagerView
-          ref={pagerViewRef}
-          style={{ flex: 1 }}
-          initialPage={TABS.findIndex((t) => t.id === activeTab)}
-          onPageSelected={onPageSelected}
-          scrollEnabled={!isHomePageScrollEnabled}
-        >
-          <View key="home">
-            <RecSongs type="home" onOpenDetail={handleOpenDetail} />
-          </View>
-          <View key="radar">
-            <RecSongs type="radar" />
-          </View>
-          <View key="songlist">
-            <RecPlaylists onOpenDetail={handleOpenDetail} />
-          </View>
-          <View key="newsong">
-            <RecSongs type="newsong" />
-          </View>
-        </PagerView>
-      </View>
-      {selectedPlaylist && (
-        <View style={[StyleSheet.absoluteFill]}>
-          <SonglistDetail info={selectedPlaylist} onBack={handleCloseDetail} initialScrollToInfo={null} />
-        </View>
-      )}
-    </View>
-  )
+  const [platform, setPlatform] = useState('tx')
+  useEffect(() => subscribeRecommendationReset(() => setPlatform('tx')), [])
+  return <View style={{ flex: 1 }}>
+    <RecommendationChoices options={PLATFORMS} activeTab={platform} onTabChange={setPlatform} />
+    {platform === 'tx' ? <QQRecommendation /> : <NeteaseRecommendation />}
+  </View>
 })

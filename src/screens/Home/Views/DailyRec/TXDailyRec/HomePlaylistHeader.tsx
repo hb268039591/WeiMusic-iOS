@@ -11,7 +11,7 @@ export interface HomePlaylist {
   playCount: number
 }
 
-export const FEATURED_PLAYLIST_COUNT = 4
+export const FEATURED_PLAYLIST_COUNT = 2
 
 export default memo(({ playlists, onPress }: {
   playlists: HomePlaylist[]
@@ -23,7 +23,7 @@ export default memo(({ playlists, onPress }: {
 
   return (
     <View style={styles.grid}>
-      {[0, 2].map(start => start < featured.length && (
+      {Array.from({ length: Math.ceil(featured.length / 2) }, (_, row) => row * 2).map(start => (
         <View key={start} style={styles.row}>
           {featured.slice(start, start + 2).map(item => (
             <TouchableOpacity
