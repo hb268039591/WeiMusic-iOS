@@ -9,7 +9,12 @@ import HomePlaylistHeader, { type HomePlaylist } from './TXDailyRec/HomePlaylist
 
 type Playlist = HomePlaylist & { author: string, description: string, trackCount: number }
 
-export default memo(({ onOpenDetail }: { onOpenDetail: (info: ListInfoItem) => void }) => {
+export default memo(({ onOpenDetail, source = 'wy', fetchPlaylists = getPublicPlaylists }: {
+  onOpenDetail: (info: ListInfoItem) => void
+  source?: 'wy' | 'kg'
+  fetchPlaylists?: () => Promise<Playlist[]>
+}) => {
+  const platformName = source === 'kg' ? '酷狗音乐' : '网易云音乐'
   const theme = useTheme()
   const [playlists, setPlaylists] = useState<Playlist[]>([])
   const [loading, setLoading] = useState(true)
@@ -20,14 +25,14 @@ export default memo(({ onOpenDetail }: { onOpenDetail: (info: ListInfoItem) => v
     setLoading(true)
     setError('')
     try {
-      const list = await getPublicPlaylists()
+      const list = await fetchPlaylists()
       if (id === requestId.current) setPlaylists(list)
     } catch {
-      if (id === requestId.current) setError('网易公开推荐加载失败，点击重试')
+      if (id === requestId.current) setError(platformName + '公开推荐加载失败，点击重试')
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [])
+  }, [fetchPlaylists, platformName])
   useEffect(() => {
     void load()
     return () => { requestId.current++ }
@@ -36,7 +41,7 @@ export default memo(({ onOpenDetail }: { onOpenDetail: (info: ListInfoItem) => v
     const playlist = item as Playlist
     onOpenDetail({ id: playlist.id, name: playlist.name, img: playlist.cover,
       author: playlist.author, desc: playlist.description, total: playlist.trackCount,
-      play_count: String(playlist.playCount), source: 'wy' })
+      play_count: String(playlist.playCount), source })
   }
   return (
     <View style={{ flex: 1 }}>
@@ -45,8 +50,8 @@ export default memo(({ onOpenDetail }: { onOpenDetail: (info: ListInfoItem) => v
         keyExtractor={item => item.id}
         ListHeaderComponent={<View>
           <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-            <Text size={18} style={{ fontWeight: '700' }}>热门推荐</Text>
-            <Text size={12} color={theme['c-font-label']} style={{ marginTop: 4 }}>来自网易云音乐公开推荐</Text>
+            <Text size={18} style={{ fontWeight: '700' }}>{source === 'kg' ? '精选歌单' : '热门推荐'}</Text>
+            <Text size={12} color={theme['c-font-label']} style={{ marginTop: 4 }}>{'来自' + platformName + '公开推荐'}</Text>
           </View>
           <HomePlaylistHeader playlists={playlists} onPress={open} />
           {error ? <TouchableOpacity accessibilityRole="button" onPress={() => { void load() }} style={{ padding: 16 }}>
