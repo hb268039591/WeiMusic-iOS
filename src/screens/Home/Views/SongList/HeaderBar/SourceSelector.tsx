@@ -45,6 +45,8 @@ export default forwardRef<SourceSelectorType, SourceSelectorProps>(
 
 const styles = createStyle({
   selector: {
+    width: '100%',
+    height: 44,
     // width: 86,
   },
 })

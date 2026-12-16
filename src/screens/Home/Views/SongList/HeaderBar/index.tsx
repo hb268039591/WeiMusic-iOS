@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { View } from 'react-native'
+import { useTheme } from '@/store/theme/hook'
 
 // import { useGetter, useDispatch } from '@/store'
 import SortTab, { type SortTabProps, type SortTabType } from './SortTab'
@@ -31,7 +32,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(
     const tagRef = useRef<TagType>(null)
     const openListRef = useRef<OpenListType>(null)
     const sourceSelectorRef = useRef<SourceSelectorType>(null)
-    // const theme = useTheme()
+    const theme = useTheme()
 
     useImperativeHandle(
       ref,
@@ -49,23 +50,24 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(
     return (
       <View style={styles.searchBar}>
         <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-        <Tag ref={tagRef} onTagChange={onTagChange} />
-        <OpenList ref={openListRef} onOpenDetail={onOpenDetail} />
-        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+        <View style={styles.controls}>
+          <View style={[styles.control, { backgroundColor: theme['c-primary-background'] }]}>
+            <Tag ref={tagRef} onTagChange={onTagChange} />
+          </View>
+          <View style={[styles.control, { backgroundColor: theme['c-primary-background'] }]}>
+            <OpenList ref={openListRef} onOpenDetail={onOpenDetail} />
+          </View>
+          <View style={[styles.control, { backgroundColor: theme['c-primary-background'] }]}>
+            <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+          </View>
+        </View>
       </View>
     )
   }
 )
 
 const styles = createStyle({
-  searchBar: {
-    flexDirection: 'row',
-    height: 38,
-    zIndex: 2,
-    // paddingRight: 10,
-    // borderBottomWidth: BorderWidths.normal,
-  },
-  selector: {
-    width: 86,
-  },
+  searchBar: { paddingHorizontal: 16, paddingVertical: 8, gap: 8, zIndex: 2 },
+  controls: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
+  control: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
 })

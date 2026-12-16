@@ -89,6 +89,12 @@ export const updateSetting = (setting?: Partial<LX.AppSetting> | null, isInit: b
 
   const result = mergeSetting(originSetting, setting)
 
+  // Retired feature: importing old settings must not re-enable automatic daily lists.
+  if (result.setting['list.isAutoSaveDailyRec']) {
+    if (!result.updatedSettingKeys.includes('list.isAutoSaveDailyRec')) result.updatedSettingKeys.push('list.isAutoSaveDailyRec')
+    result.updatedSetting['list.isAutoSaveDailyRec'] = false
+  }
+  result.setting['list.isAutoSaveDailyRec'] = false
   result.setting.version = defaultSetting.version
 
   return result

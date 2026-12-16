@@ -5,7 +5,6 @@ import AddMusicLocationType from './AddMusicLocationType'
 import IsClickPlayList from './IsClickPlayList'
 import IsShowAlbumName from './IsShowAlbumName'
 import IsShowInterval from './IsShowInterval'
-import IsAutoSaveDailyRec from './IsAutoSaveDailyRec';
 
 import { useI18n } from '@/lang'
 import MenuSettings from "@/screens/Home/Views/Setting/settings/List/MenuSettings.tsx";
@@ -18,7 +17,6 @@ export default memo(() => {
       <IsClickPlayList />
       <IsShowAlbumName />
       <IsShowInterval />
-      <IsAutoSaveDailyRec />
       <AddMusicLocationType />
       <MenuSettings />
     </Section>

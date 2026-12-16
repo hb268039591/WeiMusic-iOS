@@ -7,9 +7,8 @@ import { useKeyboard } from '@/utils/hooks'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
-import { scaleSizeH } from '@/utils/pixelRatio'
 
-const HEADER_HEIGHT = 20
+const HEADER_HEIGHT = 48
 const styles = createStyle({
   centeredView: {
     flex: 1,
@@ -21,7 +20,7 @@ const styles = createStyle({
     minWidth: '60%',
     maxHeight: '78%',
     // backgroundColor: 'white',
-    borderRadius: 4,
+    borderRadius: 18,
     // shadowColor: '#000',
     // shadowOffset: {
     //   width: 0,
@@ -30,24 +29,29 @@ const styles = createStyle({
     // shadowOpacity: 0.25,
     // shadowRadius: 4,
     elevation: 3,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
   },
   header: {
     flexGrow: 0,
     flexShrink: 0,
     flexDirection: 'row',
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
     height: HEADER_HEIGHT,
   },
   title: {
-    paddingLeft: 5,
-    paddingRight: 25,
+    paddingLeft: 18,
+    paddingRight: 60,
     lineHeight: HEADER_HEIGHT,
   },
   closeBtn: {
     position: 'absolute',
     right: 0,
-    borderTopRightRadius: 4,
+    borderTopRightRadius: 18,
     flexGrow: 0,
     flexShrink: 0,
     height: HEADER_HEIGHT,
@@ -96,11 +100,14 @@ export default forwardRef<DialogType, DialogProps>(
     const closeBtnComponent = useMemo(() => {
       return closeBtn ? (
         <TouchableHighlight
-          style={{ ...styles.closeBtn, width: scaleSizeH(HEADER_HEIGHT) }}
+          style={{ ...styles.closeBtn, width: HEADER_HEIGHT }}
+          accessibilityRole="button"
+          accessibilityLabel="关闭"
+          hitSlop={4}
           underlayColor={theme['c-primary-dark-200-alpha-600']}
           onPress={() => modalRef.current?.setVisible(false)}
         >
-          <Icon name="close" color={theme['c-primary-dark-500-alpha-500']} size={10} />
+          <Icon name="close" color={theme['c-primary']} size={24} />
         </TouchableHighlight>
       ) : null
     }, [closeBtn, theme])
@@ -110,7 +117,7 @@ export default forwardRef<DialogType, DialogProps>(
         onHide={onHide}
         keyHide={keyHide}
         bgHide={bgHide}
-        bgColor="rgba(50,50,50,.3)"
+        bgColor="rgba(20,24,32,.38)"
         ref={modalRef}
       >
         <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
@@ -118,12 +125,12 @@ export default forwardRef<DialogType, DialogProps>(
             style={{ ...styles.modalView, height, backgroundColor: theme['c-content-background'] }}
           >
             <View
-              style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}
+              style={{ ...styles.header, backgroundColor: theme['c-primary-background'] }}
             >
               <Text
                 style={styles.title}
                 size={13}
-                color={theme['c-primary-light-1000']}
+                color={theme['c-font']}
                 numberOfLines={1}
               >
                 {title}

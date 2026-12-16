@@ -1,6 +1,16 @@
 // Historical versions are reconstructed from change requests; rebuilds are excluded.
 export const WEI_RELEASES = [
   {
+    "version": "1.0.22",
+    "date": "2026-12-16",
+    "changes": [
+      "修复首次打开QQ排行榜分类空白，保留抽屉挂载前的分类数据并忽略过期平台响应。",
+      "关闭并移除自动保存每日推荐设置，将导航推荐歌单改为歌单并优化歌单工具栏。",
+      "放大弹窗关闭按钮，优化圆角、留白、添加歌单及确认按钮布局。",
+      "新增酷狗官网精选歌单推荐，QQ、网易、酷狗三个平台入口并列显示。"
+    ]
+  },
+  {
     "version": "1.0.21",
     "date": "2026-12-16",
     "changes": [

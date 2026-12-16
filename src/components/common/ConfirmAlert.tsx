@@ -41,7 +41,9 @@ const styles = createStyle({
     paddingLeft: 10,
     paddingRight: 10,
     alignItems: 'center',
-    borderRadius: 4,
+    borderRadius: 12,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   btnDirection: {
     marginRight: 15,
