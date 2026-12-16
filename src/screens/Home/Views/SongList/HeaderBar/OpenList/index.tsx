@@ -85,6 +85,8 @@ export default forwardRef<OpenListType, OpenListProps>(({ onOpenDetail }, ref) =
 
 const styles = createStyle({
   button: {
+    minHeight: 44,
+    alignSelf: 'stretch',
     // backgroundColor: '#ccc',
     alignItems: 'center',
     justifyContent: 'center',
