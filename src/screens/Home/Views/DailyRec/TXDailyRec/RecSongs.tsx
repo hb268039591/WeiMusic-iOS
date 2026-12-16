@@ -11,7 +11,9 @@ import { setTempList, setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { clearPlayedList } from '@/core/player/playedList'
 import { type ListInfoItem } from '@/store/songlist/state'
-import HomePlaylistHeader, { FEATURED_PLAYLIST_COUNT, type HomePlaylist } from './HomePlaylistHeader'
+import HomePlaylistHeader, { type HomePlaylist } from './HomePlaylistHeader'
+
+import { splitHomePlaylists } from './homePlaylists'
 
 type RecType = 'home' | 'radar' | 'newsong'
 
@@ -143,11 +145,12 @@ export default memo(({ type, onOpenDetail }: Props) => {
   }
 
   if (type === 'home') {
+    const { featured, remaining } = splitHomePlaylists(playlists)
     return (
       <View style={{ flex: 1 }}>
         <FlatList
-          data={playlists.slice(FEATURED_PLAYLIST_COUNT)}
-          ListHeaderComponent={<HomePlaylistHeader playlists={playlists} onPress={handlePlaylistPress} />}
+          data={remaining}
+          ListHeaderComponent={<HomePlaylistHeader playlists={featured} onPress={handlePlaylistPress} />}
           renderItem={({ item }) => <PlaylistItem item={item} onPress={() => handlePlaylistPress(item)} />}
           keyExtractor={(item) => item.id}
           refreshControl={
