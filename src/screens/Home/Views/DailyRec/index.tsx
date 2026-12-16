@@ -1,88 +1,49 @@
 import { memo, useRef, useState, useCallback, useEffect, useMemo } from 'react'
 import { TouchableOpacity, View, BackHandler, StyleSheet, PanResponder } from 'react-native'
 import Text from '@/components/common/Text'
-import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import RecPlaylists from './RecPlaylists'
+import PublicRecommendations from './PublicRecommendations'
+import RecommendationChoices from './RecommendationChoices'
 import RecSongs from './RecSongs'
 import StylizedModal, { type StylizedSelection, loadStylizedSelection } from './StylizedModal'
-import { BorderWidths } from '@/theme'
 import SonglistDetail from '../../../SonglistDetail'
 import { type ListInfoItem } from '@/store/songlist/state'
 import commonState from '@/store/common/state'
-import { COMPONENT_IDS, NAV_MENUS } from '@/config/constant'
+import { NAV_MENUS } from '@/config/constant'
 import { useSettingValue } from '@/store/setting/hook'
 import { useNavActiveId } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
 
-const Tabs = ({
-  activeTab,
-  onTabChange,
-  isStylized,
-  setIsStylized,
-  onOpenModal
-}: {
-  activeTab: 'songs' | 'playlists'
-  onTabChange: (tab: 'songs' | 'playlists') => void
-  isStylized: boolean
-  setIsStylized: (v: boolean) => void
-  onOpenModal: () => void
+const PAGE_TABS = [
+  { id: 'home', label: '主页推荐' },
+  { id: 'songs', label: '每日推荐' },
+  { id: 'playlists', label: '推荐歌单' },
+] as const
+
+type TabType = (typeof PAGE_TABS)[number]['id']
+
+const Tabs = ({ activeTab, onTabChange, isStylized, setIsStylized, onOpenModal }: {
+  activeTab: TabType, onTabChange: (tab: TabType) => void,
+  isStylized: boolean, setIsStylized: (value: boolean) => void, onOpenModal: () => void,
 }) => {
   const theme = useTheme()
-  return (
-    <View style={[styles.tabsContainer, { justifyContent: 'space-between', alignItems: 'center' }]}>
-      {activeTab === 'songs' ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity
-            onPress={() => setIsStylized(false)}
-            style={[
-              { marginRight: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 0, borderWidth: BorderWidths.normal },
-              !isStylized ? { borderColor: theme['c-primary-font'] } : { borderColor: 'transparent' }
-            ]}
-          >
-            <Text color={!isStylized ? theme['c-primary-font'] : theme['c-font']} size={13}>默认推荐</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              if (!isStylized) setIsStylized(true)
-              else onOpenModal()
-            }}
-            style={[
-              { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 0, borderWidth: BorderWidths.normal },
-              isStylized ? { borderColor: theme['c-primary-font'] } : { borderColor: 'transparent' }
-            ]}
-          >
-            <Text color={isStylized ? theme['c-primary-font'] : theme['c-font']} size={13}>
-              {isStylized ? '风格化推荐 ▾' : '风格化推荐'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      ) : <View style={{ flex: 1 }} />}
-      <View style={{ flexDirection: 'row' }}>
-        <TouchableOpacity style={styles.tab} onPress={() => onTabChange('songs')}>
-          <Text
-            style={[styles.tabText, { borderBottomColor: activeTab === 'songs' ? theme['c-primary-font-active'] : 'transparent' }]}
-            color={activeTab === 'songs' ? theme['c-primary-font'] : theme['c-font']}
-          >
-            推荐歌曲
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.tab} onPress={() => onTabChange('playlists')}>
-          <Text
-            style={[styles.tabText, { borderBottomColor: activeTab === 'playlists' ? theme['c-primary-font-active'] : 'transparent' }]}
-            color={activeTab === 'playlists' ? theme['c-primary-font'] : theme['c-font']}
-          >
-            推荐歌单
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  )
+  return <View>
+    <RecommendationChoices options={PAGE_TABS} activeTab={activeTab} onTabChange={id => onTabChange(id as TabType)} />
+    {activeTab === 'songs' ? <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16, paddingBottom: 10 }}>
+      <TouchableOpacity onPress={() => setIsStylized(false)}>
+        <Text color={!isStylized ? theme['c-primary'] : theme['c-font-label']}>默认推荐</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => { if (!isStylized) setIsStylized(true); else onOpenModal() }}>
+        <Text color={isStylized ? theme['c-primary'] : theme['c-font-label']}>风格化推荐 ▾</Text>
+      </TouchableOpacity>
+    </View> : null}
+  </View>
 }
 
 export default memo(() => {
-  const [activeTab, setActiveTab] = useState<'songs' | 'playlists'>('songs')
+  const [activeTab, setActiveTab] = useState<TabType>('home')
   const [isStylized, setIsStylized] = useState(false)
   const [showStylizedModal, setShowStylizedModal] = useState(false)
   const [stylizedSelection, setStylizedSelection] = useState<StylizedSelection>(null)
@@ -97,7 +58,6 @@ export default memo(() => {
   const [selectedPlaylist, setSelectedPlaylist] = useState<ListInfoItem | null>(null)
   const selectedPlaylistRef = useRef(selectedPlaylist)
   selectedPlaylistRef.current = selectedPlaylist
-  const theme = useTheme()
   const isHomePageScrollEnabled = useSettingValue('common.homePageScroll')
   const navStatus = useSettingValue('common.navStatus')
   const visibleNavs = useMemo(() => {
@@ -126,14 +86,14 @@ export default memo(() => {
     })
   ).current
 
-  const handleTabChange = (newTab: 'songs' | 'playlists') => {
+  const handleTabChange = (newTab: TabType) => {
     if (activeTab === newTab) return
     setActiveTab(newTab)
-    pagerViewRef.current?.setPage(newTab === 'songs' ? 0 : 1)
+    pagerViewRef.current?.setPage(PAGE_TABS.findIndex(tab => tab.id === newTab))
   }
 
   const onPageSelected = useCallback((event: PagerViewOnPageSelectedEvent) => {
-    const newTab = event.nativeEvent.position === 0 ? 'songs' : 'playlists'
+    const newTab = PAGE_TABS[event.nativeEvent.position]?.id || 'home'
     if (newTab !== activeTab) {
       setActiveTab(newTab)
     }
@@ -176,15 +136,18 @@ export default memo(() => {
         <PagerView
           ref={pagerViewRef}
           style={{ flex: 1 }}
-          initialPage={activeTab === 'songs' ? 0 : 1}
+          initialPage={PAGE_TABS.findIndex(tab => tab.id === activeTab)}
           onPageSelected={onPageSelected}
           scrollEnabled={!isHomePageScrollEnabled}
         >
+          <View key="home">
+            <PublicRecommendations onOpenDetail={handleOpenDetail} />
+          </View>
           <View key="1">
             {(activeTab === 'songs') && <RecSongs isStylized={isStylized} stylizedSelection={stylizedSelection} />}
           </View>
           <View key="2">
-            <RecPlaylists onOpenDetail={handleOpenDetail} />
+            {activeTab === 'playlists' && <RecPlaylists onOpenDetail={handleOpenDetail} />}
           </View>
         </PagerView>
         <StylizedModal
@@ -204,22 +167,4 @@ export default memo(() => {
       )}
     </View>
   )
-})
-
-const styles = createStyle({
-  tabsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingHorizontal: 15,
-    borderBottomWidth: BorderWidths.normal,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  tab: {
-    paddingVertical: 5,
-    paddingLeft: 15,
-  },
-  tabText: {
-    paddingBottom: 5,
-    borderBottomWidth: BorderWidths.normal3,
-  },
 })
