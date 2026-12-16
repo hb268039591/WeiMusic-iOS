@@ -1,7 +1,7 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.0.19",
-  "versionCode": 20,
+  "version": "1.0.20",
+  "versionCode": 21,
   "private": true,
   "scripts": {
     "test:wei-music": "node scripts/test-wei-music.cjs",
@@ -23,7 +23,8 @@
     "clear:full": "git clean -fdx",
     "build:theme": "node src/theme/themes/createThemes.js",
     "publish": "node publish",
-    "test:netease-search": "node scripts/test-netease-search.cjs"
+    "test:netease-search": "node scripts/test-netease-search.cjs",
+    "test:recommendation-ui": "node scripts/test-recommendation-ui.cjs"
   },
   "engines": {
     "node": ">= 18",
