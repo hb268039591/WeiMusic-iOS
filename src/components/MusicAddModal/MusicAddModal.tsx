@@ -393,17 +393,17 @@ export default forwardRef<MusicAddModalType, MusicAddModalProps>(({ onAdded }, r
       {selectInfo.musicInfo ? (
         <>
           <Title musicInfo={selectInfo.musicInfo} isMove={selectInfo.isMove} />
-          <View style={{ flexDirection: 'row', justifyContent: 'center', paddingVertical: 10, flexWrap: 'wrap', gap: 8 }}>
-            <Button onPress={() => handlePlaylistTypeChange('local')} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, backgroundColor: playlistType === 'local' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 16, flexWrap: 'wrap', gap: 8 }}>
+            <Button onPress={() => handlePlaylistTypeChange('local')} style={{ width: '46%', minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10, borderRadius: 12, backgroundColor: playlistType === 'local' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
               <Text color={theme['c-button-font']}>本地歌单</Text>
             </Button>
-            <Button onPress={() => handlePlaylistTypeChange('wy')} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, backgroundColor: playlistType === 'wy' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
+            <Button onPress={() => handlePlaylistTypeChange('wy')} style={{ width: '46%', minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10, borderRadius: 12, backgroundColor: playlistType === 'wy' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
               <Text color={theme['c-button-font']}>网易歌单</Text>
             </Button>
-            <Button onPress={() => handlePlaylistTypeChange('tx')} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, backgroundColor: playlistType === 'tx' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
+            <Button onPress={() => handlePlaylistTypeChange('tx')} style={{ width: '46%', minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10, borderRadius: 12, backgroundColor: playlistType === 'tx' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
               <Text color={theme['c-button-font']}>QQ歌单</Text>
             </Button>
-            <Button onPress={() => handlePlaylistTypeChange('kg')} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, backgroundColor: playlistType === 'kg' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
+            <Button onPress={() => handlePlaylistTypeChange('kg')} style={{ width: '46%', minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10, borderRadius: 12, backgroundColor: playlistType === 'kg' ? theme['c-button-background-active'] : theme['c-button-background'] }}>
               <Text color={theme['c-button-font']}>酷狗歌单</Text>
             </Button>
           </View>
